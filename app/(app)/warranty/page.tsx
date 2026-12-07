@@ -23,7 +23,7 @@ export default async function WarrantyPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title="Garansi" sub="Dihitung dari data garansi yang tercatat per unit. Unit tanpa data garansi dianggap belum diverifikasi." />
       <form className="mb-4 flex gap-2" method="get"><input className="input w-72" name="q" defaultValue={q} placeholder="Cari nomor seri / kode unit" aria-label="Cari" /><button className="btn-primary">Cari</button></form>
-      {rows.length === 0 ? <Empty title="Belum ada data garansi" hint="Data garansi toko dibuat otomatis saat unit terjual, jika masa garansi diatur (Pengaturan atau per unit). Aturan masa garansi belum ditetapkan di sistem ini sampai pemilik mengisinya." /> : (
+      {rows.length === 0 ? <Empty title="Belum ada data garansi" hint="Data garansi toko dibuat otomatis saat laptop (unit berseri) berhasil dijual melalui POS. Dengan kebijakan toko 1 bulan, transaksi penjualan laptop berikutnya akan membuat catatan garansi secara otomatis." /> : (
         <TableWrap><table className="tbl"><thead><tr><th>Unit</th><th>Produk</th><th>Jenis</th><th>Mulai</th><th>Berakhir</th><th>Status</th><th>Transaksi</th><th></th></tr></thead><tbody>
           {rows.map((w) => { const [l, t] = state(w); return (<tr key={w.id}>
             <td><Link className="text-brand underline" href={`/inventory/units/${w.inventory_units.id}`}><Chip>{w.inventory_units.internal_asset_code}</Chip></Link>{w.inventory_units.serial_number && <div className="mt-0.5"><Chip>SN {w.inventory_units.serial_number}</Chip></div>}</td>

@@ -85,8 +85,8 @@ export async function setUnitStatusAction(_p: ActionState, fd: FormData): Promis
 export async function updateUnitAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
     const ctx = await requireAction('inventory.write');
-    const v = parse(z.object({ unit_id: uuid, condition: COND, cost: num.optional(), store_warranty_months: z.coerce.number().int().min(0).max(120).optional(), mfr_until: z.string().optional(), notes: z.string().max(500).optional(), inspection_notes: z.string().max(1000).optional() }), fd);
-    await mutate('update_unit_details', () => ctx.sb.rpc('update_unit_details', { p_unit: v.unit_id, p_condition: v.condition, p_cost: v.cost ?? null, p_store_warranty_months: v.store_warranty_months ?? null, p_mfr_until: v.mfr_until ?? null, p_notes: v.notes ?? null, p_inspection_notes: v.inspection_notes ?? null }));
+    const v = parse(z.object({ unit_id: uuid, condition: COND, cost: num.optional(), mfr_until: z.string().optional(), notes: z.string().max(500).optional(), inspection_notes: z.string().max(1000).optional() }), fd);
+    await mutate('update_unit_details', () => ctx.sb.rpc('update_unit_details', { p_unit: v.unit_id, p_condition: v.condition, p_cost: v.cost ?? null, p_store_warranty_months: null, p_mfr_until: v.mfr_until ?? null, p_notes: v.notes ?? null, p_inspection_notes: v.inspection_notes ?? null }));
     revalidatePath(`/inventory/units/${v.unit_id}`);
     return ok('Detail unit disimpan.');
   });
