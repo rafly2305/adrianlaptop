@@ -67,7 +67,7 @@ export async function createSalePosAction(_p: ActionState, fd: FormData): Promis
     const saved = await run<{ id: string; invoice_no: string; total: number; payment_method: string | null; payment_status: string } | null>('baca transaksi',
       () => ctx.sb.from('sales').select('id,invoice_no,total,payment_method,payment_status').eq('id', id).maybeSingle());
     if (!saved) throw new AppError('db', 'Transaksi tidak ditemukan setelah disimpan. Periksa Riwayat Transaksi sebelum mengulang.');
-    revalidatePath('/sales'); revalidatePath('/inventory', 'layout'); revalidatePath('/');
+    revalidatePath('/sales'); revalidatePath('/inventory', 'layout'); revalidatePath('/dashboard');
     return { ok: true, message: 'Pembayaran berhasil disimpan.', data: { id: saved.id, invoice_no: saved.invoice_no, total: Number(saved.total), method: saved.payment_method, status: saved.payment_status } };
   });
 }

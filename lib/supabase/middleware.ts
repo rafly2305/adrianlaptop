@@ -9,7 +9,7 @@ export async function updateSession(req: NextRequest) {
   let res = NextResponse.next({ request: req });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const isPublic = PUBLIC.some((p) => req.nextUrl.pathname === p || req.nextUrl.pathname.startsWith(p + '/'));
+  const isPublic = req.nextUrl.pathname === '/' || PUBLIC.some((p) => req.nextUrl.pathname === p || req.nextUrl.pathname.startsWith(p + '/'));
   if (!url || !anon) return isPublic ? res : NextResponse.redirect(new URL('/login?e=config', req.url));
 
   const supabase = createServerClient(url, anon, {

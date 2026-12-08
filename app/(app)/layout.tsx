@@ -10,7 +10,7 @@ import { run } from '@/lib/db';
 type NavDef = { href: string; label: string; icon: NavItem['icon']; perm: Perm; match?: string[]; children?: (NavChild & { perm: Perm })[] };
 const NAV: { title: string; items: NavDef[] }[] = [
   { title: 'Menu Utama', items: [
-    { href: '/', label: 'Dashboard', icon: 'dashboard', perm: 'dashboard.view' },
+    { href: '/dashboard', label: 'Dashboard', icon: 'dashboard', perm: 'dashboard.view' },
     { href: '/inventory/summary', label: 'Inventaris', icon: 'inventory', perm: 'inventory.view', children: [
       { href: '/inventory/summary', label: 'Ringkasan Inventaris', perm: 'inventory.view' },
       { href: '/inventory/receive', label: 'Barang Masuk', perm: 'inventory.write' },
@@ -58,7 +58,7 @@ async function Notifications({ ids, scope, role }: { ids: string[]; scope: 'real
   }
   } catch {
     // Notifikasi tidak boleh menjatuhkan seluruh aplikasi; tampilkan status gagal (bukan 'kosong').
-    items.push({ href: '/', text: 'Notifikasi gagal dimuat. Muat ulang halaman.' });
+    items.push({ href: '/dashboard', text: 'Notifikasi gagal dimuat. Muat ulang halaman.' });
   }
   return (
     <details className="relative">

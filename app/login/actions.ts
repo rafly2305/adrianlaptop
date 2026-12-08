@@ -17,7 +17,7 @@ export async function loginAction(_p: ActionState, fd: FormData): Promise<Action
       throw new AppError('auth', 'Email atau password salah.');
     }
     await logActivity({ actorId: data.user?.id ?? null, action: 'auth.login', entity: 'auth', detail: { email: v.email } });
-    redirect('/');
+    redirect('/dashboard');
   });
 }
 

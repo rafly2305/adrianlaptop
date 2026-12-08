@@ -39,7 +39,7 @@ export async function requirePage(perm: Perm): Promise<Ctx> {
   const ctx = await getContext();
   if (!ctx) redirect('/login');
   if (!ctx.profile || !ctx.profile.active) redirect('/login?e=noprofile');
-  if (!can(ctx.role, perm)) redirect('/?e=forbidden');
+  if (!can(ctx.role, perm)) redirect('/dashboard?e=forbidden');
   return ctx;
 }
 
