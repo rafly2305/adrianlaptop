@@ -22,7 +22,10 @@ const NAV: { title: string; items: NavDef[] }[] = [
     { href: '/inventory/products', label: 'Produk', icon: 'products', perm: 'inventory.view', match: ['=/inventory', '/inventory/units', '/inventory/import', '/inventory/products'] },
     { href: '/pos', label: 'Penjualan (POS)', icon: 'pos', perm: 'pos.sell' },
     { href: '/sales', label: 'Riwayat Transaksi', icon: 'sales', perm: 'sales.view' },
-    { href: '/service', label: 'Customer Service', icon: 'service', perm: 'service.view' },
+    { href: '/service', label: 'Customer Service', icon: 'service', perm: 'service.view', children: [
+      { href: '/service', label: 'Daftar Tiket', perm: 'service.view' },
+      { href: '/service/purchase-links', label: 'Verifikasi Pembelian Customer', perm: 'service.verify' },
+    ] },
     { href: '/warranty', label: 'Garansi', icon: 'warranty', perm: 'service.view' },
     { href: '/reports', label: 'Laporan', icon: 'reports', perm: 'reports.view' },
   ] },
@@ -40,7 +43,7 @@ async function Notifications({ ids, scope, role }: { ids: string[]; scope: 'real
   const items: { href: string; text: string }[] = [];
   try {
   if (can(role, 'service.view')) {
-    const rows = await run<{ id: string }[]>('notif tiket', () => ctx.sb.from('service_tickets').select('id').in('branch_id', ids).eq('data_origin', scope).in('status', ['baru', 'diproses', 'menunggu_spare_part', 'menunggu_pelanggan']).limit(200));
+    const rows = await run<{ id: string }[]>('notif tiket', () => ctx.sb.from('service_tickets').select('id').in('branch_id', ids).eq('data_origin', scope).in('status', ['baru','menunggu_verifikasi_cs','menunggu_kelengkapan_data','menunggu_unit_diserahkan','pemeriksaan_awal','menunggu_teknisi','diproses','pemeriksaan_lanjutan','menunggu_persetujuan_customer','menunggu_spare_part','menunggu_pelanggan','sedang_diperbaiki','pengujian_hasil','siap_diambil']).limit(200));
     if (rows.length) items.push({ href: '/service?status=open', text: `${rows.length} tiket layanan masih terbuka` });
   }
   if (can(role, 'inventory.view')) {

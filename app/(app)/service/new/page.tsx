@@ -19,8 +19,8 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
           <Field label="Jenis keluhan"><select className="input" name="category" required defaultValue=""><option value="" disabled>Pilih…</option>{TICKET_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Nomor seri / kode unit" hint="Opsional, tetapi menghubungkan tiket ke riwayat unit & garansi."><input className="input font-mono" name="unit_ref" defaultValue={one(sp.unit)} /></Field>
           <Field label="Nomor transaksi (invoice)" hint="Opsional; otomatis terisi bila unit pernah dijual."><input className="input font-mono" name="sale_ref" /></Field>
-          <Field label="Nama pelanggan"><input className="input" name="customer_name" /></Field>
-          <Field label="Telepon"><input className="input" name="customer_phone" inputMode="tel" /></Field>
+          <Field label="Nama pelanggan"><input className="input" name="customer_name" required minLength={2} /></Field>
+          <Field label="Telepon"><input className="input" name="customer_phone" inputMode="tel" required minLength={8} /></Field>
           <Field label="Alamat" className="sm:col-span-2"><input className="input" name="customer_address" /></Field>
           <Field label="Deskripsi masalah" className="sm:col-span-2"><textarea className="input" name="description" rows={4} required minLength={3} /></Field>
           <Field label="Estimasi selesai"><input className="input" type="date" name="eta" /></Field>

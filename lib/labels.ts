@@ -16,8 +16,14 @@ export const SALE_STATUS: Record<string, [string, Tone]> = {
 };
 export const PAY_STATUS: Record<string, [string, Tone]> = { paid: ['Lunas', 'ok'], partial: ['Sebagian', 'warn'], unpaid: ['Belum Bayar', 'bad'] };
 export const TICKET_STATUS: Record<string, [string, Tone]> = {
-  baru: ['Baru', 'info'], diproses: ['Diproses', 'warn'], menunggu_spare_part: ['Menunggu Spare Part', 'warn'],
-  menunggu_pelanggan: ['Menunggu Pelanggan', 'warn'], selesai: ['Selesai', 'ok'], ditolak: ['Ditolak', 'bad'],
+  baru: ['Baru', 'info'], menunggu_verifikasi_cs: ['Menunggu Verifikasi CS', 'warn'],
+  menunggu_kelengkapan_data: ['Menunggu Kelengkapan Data', 'warn'], menunggu_unit_diserahkan: ['Menunggu Unit Diserahkan', 'warn'],
+  pemeriksaan_awal: ['Pemeriksaan Awal CS', 'info'], menunggu_teknisi: ['Menunggu Teknisi', 'warn'],
+  diproses: ['Diproses', 'warn'], pemeriksaan_lanjutan: ['Pemeriksaan Lanjutan', 'info'],
+  menunggu_persetujuan_customer: ['Menunggu Persetujuan Customer', 'warn'], menunggu_spare_part: ['Menunggu Spare Part', 'warn'],
+  menunggu_pelanggan: ['Menunggu Pelanggan', 'warn'], sedang_diperbaiki: ['Sedang Diperbaiki', 'warn'],
+  pengujian_hasil: ['Pengujian Hasil Perbaikan', 'info'], siap_diambil: ['Siap Diambil', 'ok'],
+  selesai: ['Selesai', 'ok'], ditolak: ['Ditolak', 'bad'], dibatalkan: ['Dibatalkan', 'mute'],
 };
 export const WARRANTY_STATE: Record<string, [string, Tone]> = {
   aktif: ['Garansi Aktif', 'ok'], berakhir: ['Garansi Berakhir', 'bad'], belum_diverifikasi: ['Garansi Belum Diverifikasi', 'warn'], tidak_ada: ['Tanpa Unit Terkait', 'mute'],

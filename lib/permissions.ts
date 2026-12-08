@@ -1,11 +1,11 @@
-export type Role = 'super_admin' | 'branch_admin' | 'inventory_staff' | 'sales' | 'service_staff' | 'finance' | 'hr';
+export type Role = 'super_admin' | 'branch_admin' | 'inventory_staff' | 'sales' | 'service_staff' | 'technician' | 'finance' | 'hr';
 
 export const ROLE_LABEL: Record<Role, string> = {
   super_admin: 'Super Admin', branch_admin: 'Admin', inventory_staff: 'Staf Inventaris',
-  sales: 'Kasir', service_staff: 'Customer Service', finance: 'Finance', hr: 'HR',
+  sales: 'Kasir', service_staff: 'Customer Service', technician: 'Teknisi', finance: 'Finance', hr: 'HR',
 };
 
-const ALL: Role[] = ['super_admin', 'branch_admin', 'inventory_staff', 'sales', 'service_staff', 'finance', 'hr'];
+const ALL: Role[] = ['super_admin', 'branch_admin', 'inventory_staff', 'sales', 'service_staff', 'technician', 'finance', 'hr'];
 const OPS: Role[] = ALL.filter((r) => r !== 'hr');
 
 export const PERMS = {
@@ -16,8 +16,10 @@ export const PERMS = {
   'sales.view': ['super_admin', 'branch_admin', 'sales', 'finance', 'service_staff'],
   'sales.void': ['super_admin', 'branch_admin'],
   'sales.return': ['super_admin', 'branch_admin', 'sales'],
-  'service.view': ['super_admin', 'branch_admin', 'service_staff', 'sales'],
+  'service.view': ['super_admin', 'branch_admin', 'service_staff', 'technician', 'sales'],
   'service.write': ['super_admin', 'branch_admin', 'service_staff'],
+  'service.verify': ['super_admin', 'branch_admin', 'service_staff'],
+  'service.diagnose': ['super_admin', 'branch_admin', 'technician'],
   'service.create': ['super_admin', 'branch_admin', 'service_staff', 'sales'],
   'reports.view': ['super_admin', 'branch_admin', 'finance'],
   'audit.view': ['super_admin', 'branch_admin'],

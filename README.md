@@ -40,3 +40,19 @@ docs/       DEPLOY.md · TESTING.md
 
 ## Yang sengaja belum ditetapkan (butuh keputusan pemilik)
 Harga beli/jual, tanggal masuk, pemasok, serial pabrikan, aturan masa garansi toko, batas diskon Sales (default 0%), batas stok minimal per produk. Semuanya kosong/“belum diverifikasi” sampai diisi di aplikasi — **tidak diisi dengan angka tebakan**.
+
+## Revisi akun customer & pelacakan keluhan
+
+Implementasi tambahan tersedia pada `app/register`, `app/customer`, dan `database/revisi`.
+
+Sebelum deploy kode revisi, jalankan SQL sesuai urutan pada `database/revisi/PETUNJUK-REVISI-CUSTOMER.md`. Customer mendaftar sendiri, lalu menghubungkan tiket dari dashboard menggunakan nomor tiket dan nomor telepon yang dicatat oleh Customer Service. Tiket yang dibuat tanpa penanggung jawab otomatis berstatus `Menunggu Teknisi`.
+
+## Revisi Portal Customer & Klaim Garansi
+
+Panduan penerapan, urutan SQL, peran Teknisi, verifikasi pembelian, pemeriksaan fisik, dan pengujian ada di:
+
+- `database/revisi/PETUNJUK-REVISI-KLAIM-GARANSI.md`
+- `database/revisi/REVISI-3A_status-klaim-garansi.sql`
+- `database/revisi/REVISI-3B_alur-klaim-garansi.sql`
+
+Jalankan SQL sesuai urutan pada panduan. Jangan menjalankan ulang skema database awal pada database produksi yang sudah berisi data.

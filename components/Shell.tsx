@@ -19,6 +19,7 @@ const EXTRA: [RegExp, string[]][] = [
   [/^\/inventory\/import$/, ['Produk', 'Impor CSV']],
   [/^\/inventory$/, ['Produk', 'Unit & Nomor Seri']],
   [/^\/inventory\/opname\/[^/]+$/, ['Inventaris', 'Stok Opname', 'Detail']],
+  [/^\/service\/purchase-links$/, ['Customer Service', 'Verifikasi Pembelian Customer']],
   [/^\/service\/new$/, ['Customer Service', 'Tiket Baru']],
   [/^\/service\/[^/]+$/, ['Customer Service', 'Detail Tiket']],
   [/^\/search$/, ['Pencarian']],

@@ -626,7 +626,8 @@ begin
   values (v_inv, p_branch, v_cust, auth.uid(), p_method, nullif(btrim(coalesce(p_notes, '')), ''), v_b.data_origin)
   returning id into v_sale;
 
-  select (value #>> '{}')::int into v_defm from app_settings where key = 'store_warranty_months';
+  select coalesce((value #>> '{}')::int, 1) into v_defm from app_settings where key = 'store_warranty_months';
+  v_defm := coalesce(v_defm, 1); -- Kebijakan standar toko: 1 bulan jika pengaturan belum tersedia.
 
   for v_item in select * from jsonb_array_elements(p_items) loop
     select * into v_p from products where id = (v_item ->> 'product_id')::uuid and not archived;
@@ -651,11 +652,11 @@ begin
       values (v_sale, v_p.id, v_u.id, 1, v_price, v_disc, v_line);
       insert into stock_movements(branch_id, product_id, unit_id, type, qty, ref_type, ref_id, reason, actor_id, data_origin)
       values (p_branch, v_p.id, v_u.id, 'sale', -1, 'sale', v_sale, v_inv, auth.uid(), v_b.data_origin);
-      v_months := coalesce(v_u.store_warranty_months, v_defm);
+      v_months := v_defm; -- Kebijakan toko berlaku sama untuk seluruh laptop; abaikan override per unit.
       if v_months is not null and v_months > 0 then
         insert into warranties(unit_id, sale_id, kind, start_date, end_date, verified, data_origin)
         values (v_u.id, v_sale, 'toko', today_wib(), (today_wib() + make_interval(months => v_months))::date,
-                v_u.store_warranty_months is not null, v_b.data_origin);
+                true, v_b.data_origin); -- Durasi berasal dari kebijakan standar toko yang sudah ditetapkan.
       end if;
     else
       select qty into v_bal from inventory_balances where product_id = v_p.id and branch_id = p_branch for update;
@@ -926,9 +927,17 @@ end $$;
 -- Hanya jika dipicu oleh pengguna login (seed/migrasi tanpa auth.uid() tidak diaudit agar seed tetap ringan).
 create function audit_when_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare v_branch uuid; v_id uuid;
 begin
   if auth.uid() is null then return coalesce(new, old); end if;
-  return audit_row_change();
+  if tg_op = 'DELETE' then v_id := (to_jsonb(old) ->> 'id')::uuid; else v_id := (to_jsonb(new) ->> 'id')::uuid; end if;
+  v_branch := case when tg_table_name = 'branches' then v_id else null end;
+  insert into audit_logs(actor_id, branch_id, action, entity, entity_id, detail)
+  values (auth.uid(), v_branch, lower(tg_op), tg_table_name, v_id,
+          case when tg_op = 'UPDATE' then jsonb_build_object('before', to_jsonb(old) - 'specs', 'after', to_jsonb(new) - 'specs')
+               when tg_op = 'INSERT' then jsonb_build_object('after', to_jsonb(new) - 'specs')
+               else jsonb_build_object('before', to_jsonb(old) - 'specs') end);
+  return coalesce(new, old);
 end $$;
 
 create trigger trg_audit_products after insert or update on products for each row execute function audit_when_user();

@@ -45,7 +45,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
             <div><dt className="text-ink-500">Kondisi</dt><dd>{CONDITION[unit.condition]}</dd></div>
             <div><dt className="text-ink-500">Tanggal masuk</dt><dd>{fdate(unit.received_at)}</dd></div>
             <div><dt className="text-ink-500">Harga modal</dt><dd>{unit.cost_price != null ? rupiah(unit.cost_price) : 'belum diisi'}</dd></div>
-            <div><dt className="text-ink-500">Garansi toko</dt><dd>{unit.store_warranty_months != null ? `${unit.store_warranty_months} bulan` : 'belum diverifikasi'}</dd></div>
+            <div><dt className="text-ink-500">Garansi toko</dt><dd>Mengikuti pengaturan toko (1 bulan)</dd></div>
             <div><dt className="text-ink-500">Garansi produsen s/d</dt><dd>{unit.mfr_warranty_until ? fdate(unit.mfr_warranty_until) : 'belum diverifikasi'}</dd></div>
             <div className="sm:col-span-2"><dt className="text-ink-500">Sumber data</dt><dd className="text-xs">Ref. daftar no. {unit.source_ref ?? '-'} · “{unit.source_raw ?? '-'}”</dd></div>
             {unit.notes && <div className="sm:col-span-2"><dt className="text-ink-500">Catatan</dt><dd>{unit.notes}</dd></div>}
@@ -68,7 +68,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               <input type="hidden" name="unit_id" value={unit.id} />
               <Field label="Kondisi"><select className="input" name="condition" defaultValue={unit.condition}>{Object.entries(CONDITION).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field label="Harga modal (Rp)"><input className="input" type="number" min={0} name="cost" defaultValue={unit.cost_price ?? ''} /></Field>
-              <Field label="Garansi toko (bulan)"><input className="input" type="number" min={0} max={120} name="store_warranty_months" defaultValue={unit.store_warranty_months ?? ''} /></Field>
+              <Field label="Garansi toko">Mengikuti pengaturan standar toko: 1 bulan</Field>
               <Field label="Garansi produsen s/d"><input className="input" type="date" name="mfr_until" defaultValue={unit.mfr_warranty_until ?? ''} /></Field>
               <Field label="Catatan" className="sm:col-span-2"><textarea className="input" rows={2} name="notes" defaultValue={unit.notes ?? ''} /></Field>
               <Field label="Catatan pemeriksaan" className="sm:col-span-2"><textarea className="input" rows={2} name="inspection_notes" defaultValue={unit.inspection_notes ?? ''} /></Field>

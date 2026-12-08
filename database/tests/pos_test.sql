@@ -35,6 +35,11 @@ begin
   assert s.tax = v_t and s.tax_percent = 11, 'pajak persen salah';
   assert s.total = c.price - v_d + v_t, 'total salah';
   assert s.payment_status = 'paid', 'status harus paid';
+  assert exists (
+    select 1 from warranties w
+    where w.unit_id = c.unit and w.sale_id = v_sale and w.kind = 'toko'
+      and w.verified = true and w.end_date = (w.start_date + interval '1 month')::date
+  ), 'penjualan laptop harus membuat garansi toko terverifikasi selama 1 bulan';
   assert (select amount from payments where sale_id = v_sale) = s.total, 'nominal pembayaran harus = total';
   -- 2. Idempotensi: request_id sama tidak membuat transaksi ganda
   assert create_sale_pos(c.branch, '{}', pg_temp.items(c.unit, c.product), 'Tunai', c.price * 2, null, null, 10, 11, true, 'bbbbbbbb-0000-0000-0000-000000000001', null) = v_sale, 'request_id sama harus mengembalikan transaksi yang sama';

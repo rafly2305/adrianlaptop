@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/ActionForm';
 import { loginAction } from './actions';
 
@@ -35,7 +36,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="w-full max-w-sm">
           <Image src="/logo1.png" alt="Adrian Laptop Store" width={2172} height={724} className="mb-6 h-12 w-auto lg:hidden" />
           <h1 className="text-2xl font-semibold">Masuk</h1>
-          <p className="mb-6 mt-1 text-sm text-ink-500">Masuk dengan akun yang diberikan oleh admin toko.</p>
+          <p className="mb-6 mt-1 text-sm text-ink-500">Masuk menggunakan akun karyawan Adrian Laptop Store.</p>
           {notice && <div role="alert" className="mb-4 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">{notice}</div>}
           <ActionForm action={loginAction} className="space-y-4">
             <label className="block"><span className="label">Email</span><input className="input" name="email" type="email" autoComplete="username" required /></label>
@@ -43,6 +44,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <SubmitButton className="btn-primary w-full">Masuk</SubmitButton>
           </ActionForm>
           <p className="mt-6 text-xs text-ink-500">Lupa password? Hubungi Super Admin untuk mengatur ulang akun Anda.</p>
+          <p className="mt-3 text-sm text-ink-500">Customer? <Link className="font-medium text-brand underline" href="/customer/login">Login customer</Link> atau <Link className="font-medium text-brand underline" href="/register">daftar akun</Link>.</p>
         </div>
       </section>
     </main>

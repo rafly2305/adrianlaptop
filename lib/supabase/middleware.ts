@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC = ['/login', '/api/health'];
+const PUBLIC = ['/login', '/register', '/customer/login', '/api/health'];
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -24,7 +24,9 @@ export async function updateSession(req: NextRequest) {
   });
   let user = null;
   try { user = (await supabase.auth.getUser()).data.user; } catch { /* jaringan gagal: perlakukan sebagai belum login */ }
-  if (!user && !isPublic) return NextResponse.redirect(new URL('/login', req.url));
-  if (user && req.nextUrl.pathname === '/login') return NextResponse.redirect(new URL('/', req.url));
+  if (!user && !isPublic) {
+    const loginPath = req.nextUrl.pathname.startsWith('/customer') ? '/customer/login' : '/login';
+    return NextResponse.redirect(new URL(loginPath, req.url));
+  }
   return res;
 }

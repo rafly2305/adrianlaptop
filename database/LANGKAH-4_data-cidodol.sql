@@ -9,7 +9,7 @@ insert into categories(name,default_tracking) values ('Laptop','serialized') on 
 insert into categories(name,default_tracking) values ('PC All-in-One','serialized') on conflict (name) do nothing;
 insert into categories(name,default_tracking) values ('Aksesori','quantity') on conflict (name) do nothing;
 insert into app_settings(key,value) values ('max_discount_percent','0'::jsonb) on conflict (key) do nothing;
-insert into app_settings(key,value) values ('store_warranty_months','null'::jsonb) on conflict (key) do nothing;
+insert into app_settings(key,value) values ('store_warranty_months','1'::jsonb) on conflict (key) do nothing;
 insert into app_settings(key,value) values ('payment_methods','["Tunai","Non Tunai"]'::jsonb) on conflict (key) do nothing;
 insert into app_settings(key,value) values ('company_name','"Adrian Laptop Store"'::jsonb) on conflict (key) do nothing;
 commit;

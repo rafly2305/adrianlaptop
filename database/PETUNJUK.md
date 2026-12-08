@@ -63,3 +63,18 @@ from auth.users u where u.email = 'email-anda@contoh.com';
 | Foto produk gagal diunggah | Bucket `product-images` belum ada / belum Public (A.5). |
 
 > Catatan jujur: SQL ini sudah diperiksa strukturnya (kurung, `$$`, begin/commit) tetapi **belum dijalankan** pada PostgreSQL oleh penyusun. Jalankan pertama kali di project Supabase **uji** (gratis) dan cek kueri pada A.4 sebelum memakai project produksi.
+
+
+## Perbaikan setelah instalasi
+- **Pengaturan gagal disimpan ("Terjadi kesalahan pada server")** pada database yang sudah terpasang: jalankan sekali `PERBAIKAN-1_audit-trigger.sql` di Supabase → SQL Editor. Instalasi baru sudah memakai versi benar di LANGKAH-1.
+
+## F. Perbaikan garansi standar 1 bulan (database yang sudah terpasang)
+Jika database Adrian Laptop Store sudah berjalan, **jangan jalankan ulang LANGKAH-1 sampai LANGKAH-4**. Jalankan file berikut satu kali melalui Supabase → SQL Editor:
+- `PERBAIKAN-2_garansi-standar-1-bulan.sql`
+
+File tersebut:
+1. Mengatur `store_warranty_months` menjadi `1`.
+2. Memastikan transaksi POS menggunakan kebijakan garansi toko standar yang sama untuk seluruh laptop.
+3. Membuat catatan garansi terverifikasi saat laptop berseri berhasil dijual.
+
+Perubahan berlaku untuk transaksi penjualan laptop berikutnya. Transaksi lama tidak diisi otomatis oleh patch ini karena tanggal mulai garansinya perlu dipastikan dari bukti transaksi terlebih dahulu. Setelah menjalankan patch, lakukan satu transaksi uji pada unit laptop yang masih tersedia, lalu periksa menu **Warranty**.
