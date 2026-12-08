@@ -40,7 +40,7 @@ export default async function CustomerDashboard() {
       </header>
       <div className="mx-auto max-w-5xl px-5 py-8">
         <h1 className="text-2xl font-semibold">Halo, {customer?.name ?? 'Customer'}!</h1>
-        <p className="mt-1 text-sm text-ink-500">Pantau perkembangan keluhan, klaim garansi, dan layanan laptop Anda di sini.</p><div className="mt-4 flex flex-wrap gap-2"><Link href="/customer/warranty" className="btn-primary">Garansi Saya</Link><Link href="/customer/warranty" className="btn-ghost">Ajukan Klaim Garansi</Link></div>
+        <p className="mt-1 text-sm text-ink-500">Pantau perkembangan keluhan, klaim garansi, dan layanan laptop Anda di sini.</p><div className="mt-4 flex flex-wrap gap-2"><Link href="/customer/complaint" className="btn-primary">Ajukan Pengaduan</Link><Link href="/customer/warranty" className="btn-ghost">Garansi Saya</Link><Link href="/customer/warranty" className="btn-ghost">Ajukan Klaim Garansi</Link></div>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-ink-300/60 bg-white p-4"><p className="text-sm text-ink-500">Total tiket</p><p className="mt-1 text-2xl font-semibold">{rows.length}</p></div>
           <div className="rounded-lg border border-ink-300/60 bg-white p-4"><p className="text-sm text-ink-500">Tiket aktif</p><p className="mt-1 text-2xl font-semibold">{active}</p></div>
