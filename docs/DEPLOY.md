@@ -5,7 +5,7 @@ Tidak ada nilai rahasia yang perlu dikirim ke siapa pun. Semua nilai diisi sendi
 ## 1. Supabase
 Ikuti **`database/PETUNJUK.md`** bagian A (4 file SQL berurutan), lalu catat 3 nilai dari **Project Settings → API**:
 Project URL, anon/publishable key, dan service_role key (rahasia).
-Di **Authentication → URL Configuration**, isi *Site URL* dengan alamat Vercel Anda setelah deploy pertama.
+Di **Authentication → URL Configuration**, isi *Site URL* dengan alamat Vercel Anda (`https://adrianlaptop.vercel.app`) dan tambahkan *Redirect URLs* `https://adrianlaptop.vercel.app/auth/callback` serta `http://localhost:3000/auth/callback`.
 
 ## 2. GitHub
 Buat repository (disarankan Private), lalu push seluruh isi folder project. File `.env*` sudah dikecualikan oleh `.gitignore`; jangan pernah meng-commit key.
@@ -16,6 +16,7 @@ Buat repository (disarankan Private), lalu push seluruh isi folder project. File
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (**jangan** diberi awalan `NEXT_PUBLIC_`)
+   - `NEXT_PUBLIC_SITE_URL` = `https://adrianlaptop.vercel.app` (tanpa slash akhir)
    Mengubah variabel ⇒ wajib **Redeploy**.
 3. Klik **Deploy**, lalu buka `https://<domain-anda>/api/health` ⇒ harus `status: ok`.
 

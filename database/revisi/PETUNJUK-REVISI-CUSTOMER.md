@@ -13,7 +13,7 @@ File pertama dipisah karena PostgreSQL mengharuskan nilai enum baru di-commit se
 
 1. Buka Authentication → URL Configuration.
 2. Atur Site URL ke `https://adrianlaptop.vercel.app`.
-3. Tambahkan Redirect URL `https://adrianlaptop.vercel.app/customer`.
+3. Tambahkan Redirect URLs: `https://adrianlaptop.vercel.app/auth/callback` dan (untuk lokal) `http://localhost:3000/auth/callback`.
 4. Jika ingin memakai konfirmasi email, pastikan SMTP/email provider Supabase aktif. Jika konfirmasi email dinonaktifkan, customer dapat langsung login setelah daftar.
 
 ## Environment Vercel

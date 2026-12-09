@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC = ['/staff/login', '/register', '/customer/login', '/api/health'];
+const PUBLIC = ['/staff/login', '/register', '/customer/login', '/auth', '/api/health'];
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
