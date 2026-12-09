@@ -33,7 +33,7 @@ export default async function OpnameDetail({ params }: { params: Promise<{ id: s
         <Card><div className="text-xs text-ink-500">Selisih lebih</div><div className="text-xl font-semibold text-warn">{nf(plus)}</div></Card>
         <Card><div className="text-xs text-ink-500">Item diperiksa</div><div className="text-xl font-semibold">{nf(items.length)}</div></Card>
       </div>
-      <p className="mb-3 text-sm text-ink-500">Unit berseri: hilangkan centang pada unit yang <b>tidak ditemukan</b> secara fisik. Aksesori: isi jumlah fisik. Setiap selisih wajib diberi keterangan. Unit lebih yang ditemukan tidak bisa dibuat dari opname; catat lewat Barang Masuk.</p>
+      <p className="mb-3 text-sm text-ink-500">Unit berseri: hilangkan centang pada unit yang <b>tidak ditemukan</b> secara fisik. Aksesori: isi jumlah fisik. Setiap selisih wajib diberi keterangan. Unit lebih yang ditemukan tidak bisa dibuat dari opname; catat lewat Transaksi Stok › Barang Masuk.</p>
       <h3 className="mb-2 font-semibold">Aksesori (kuantitas)</h3>
       <TableWrap><table className="tbl"><thead><tr><th>Produk</th><th className="text-right">Stok sistem</th><th className="w-28 text-right">Stok fisik</th><th className="text-right">Selisih</th><th>Keterangan selisih</th></tr></thead><tbody>
         {qtys.map((i) => (<tr key={i.id}>

@@ -4,20 +4,17 @@ import { Bell } from 'lucide-react';
 import { Shell, type NavChild, type NavGroup, type NavItem } from '@/components/Shell';
 import { getContext } from '@/lib/context';
 import { can, ROLE_LABEL, type Perm } from '@/lib/permissions';
-import { logoutAction } from '../login/actions';
+import { logoutAction } from '../staff/login/actions';
 import { run } from '@/lib/db';
 
 type NavDef = { href: string; label: string; icon: NavItem['icon']; perm: Perm; match?: string[]; children?: (NavChild & { perm: Perm })[] };
 const NAV: { title: string; items: NavDef[] }[] = [
   { title: 'Menu Utama', items: [
     { href: '/dashboard', label: 'Dashboard', icon: 'dashboard', perm: 'dashboard.view' },
-    { href: '/inventory/summary', label: 'Inventaris', icon: 'inventory', perm: 'inventory.view', children: [
-      { href: '/inventory/summary', label: 'Ringkasan Inventaris', perm: 'inventory.view' },
-      { href: '/inventory/receive', label: 'Barang Masuk', perm: 'inventory.write' },
-      { href: '/inventory/issue', label: 'Barang Keluar', perm: 'inventory.write' },
-      { href: '/inventory/opname', label: 'Stok Opname', perm: 'inventory.write' },
-            { href: '/inventory/low', label: 'Stok Menipis', perm: 'inventory.view' },
-      { href: '/inventory/movements', label: 'Riwayat Pergerakan Stok', perm: 'inventory.view' },
+    { href: '/inventory/monitoring', label: 'Inventaris', icon: 'inventory', perm: 'inventory.view', children: [
+      { href: '/inventory/monitoring', label: 'Monitoring Inventaris', perm: 'inventory.view' },
+      { href: '/inventory/transactions', label: 'Transaksi Stok', perm: 'inventory.write' },
+      { href: '/inventory/opname', label: 'Stok Opname', perm: 'inventory.write', match: ['/inventory/opname'] },
     ] },
     { href: '/inventory/products', label: 'Produk', icon: 'products', perm: 'inventory.view', match: ['=/inventory', '/inventory/units', '/inventory/import', '/inventory/products'] },
     { href: '/pos', label: 'Penjualan (POS)', icon: 'pos', perm: 'pos.sell' },
@@ -53,7 +50,7 @@ async function Notifications({ ids, scope, role }: { ids: string[]; scope: 'real
       const sum = new Map<string, number>();
       st.forEach((s) => sum.set(s.product_id, (sum.get(s.product_id) ?? 0) + s.available));
       const low = prods.filter((p) => (sum.get(p.id) ?? 0) <= p.min_stock);
-      if (low.length) items.push({ href: '/inventory/low', text: `${low.length} produk stok menipis` });
+      if (low.length) items.push({ href: '/inventory/monitoring?tab=menipis', text: `${low.length} produk stok menipis` });
     }
   }
   } catch {
@@ -74,8 +71,8 @@ async function Notifications({ ids, scope, role }: { ids: string[]; scope: 'real
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getContext();
-  if (!ctx) redirect('/login');
-  if (!ctx.profile || !ctx.profile.active || !ctx.role) redirect('/login?e=noprofile');
+  if (!ctx) redirect('/staff/login');
+  if (!ctx.profile || !ctx.profile.active || !ctx.role) redirect('/staff/login?e=noprofile');
   const nav: NavGroup[] = NAV.map((g) => ({
     title: g.title,
     items: g.items.filter((n) => can(ctx.role, n.perm)).map(({ perm: _p, children, ...n }) => ({

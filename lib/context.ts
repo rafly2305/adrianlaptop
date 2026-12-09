@@ -37,8 +37,8 @@ export type Ctx = NonNullable<Awaited<ReturnType<typeof getContext>>>;
 /** Untuk halaman: wajib login + punya profil aktif + punya izin. */
 export async function requirePage(perm: Perm): Promise<Ctx> {
   const ctx = await getContext();
-  if (!ctx) redirect('/login');
-  if (!ctx.profile || !ctx.profile.active) redirect('/login?e=noprofile');
+  if (!ctx) redirect('/staff/login');
+  if (!ctx.profile || !ctx.profile.active) redirect('/staff/login?e=noprofile');
   if (!can(ctx.role, perm)) redirect('/dashboard?e=forbidden');
   return ctx;
 }

@@ -81,7 +81,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         {canOps && <Stat label="Produk berstok" value={nf(productsInScope)} hint={`${nf(unitsTotal)} unit berseri · ${nf(accQty)} pcs aksesori`} />}
         {canOps && <Stat label="Unit tersedia" value={nf(unitsAvail)} hint={`${nf(soldCount)} unit berstatus terjual`} />}
         {canOps && <Stat label="Stok menipis" value={withMin.length ? nf(low.length) : '—'} tone={low.length ? 'warn' : undefined}
-          hint={withMin.length ? <Link className="underline" href="/inventory/low">Lihat produk</Link> : 'Batas minimal belum diatur di produk'} />}
+          hint={withMin.length ? <Link className="underline" href="/inventory/monitoring?tab=menipis">Lihat produk</Link> : 'Batas minimal belum diatur di produk'} />}
         {can(ctx.role, 'sales.view') && <Stat label="Omzet bruto (tidak dibatalkan)" value={rupiah(revenue)} hint={`${nf(sales.length)} transaksi · ${from} s/d ${to}`} />}
       </div>
 

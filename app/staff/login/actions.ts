@@ -16,7 +16,14 @@ export async function loginAction(_p: ActionState, fd: FormData): Promise<Action
       if (/fetch|network|timeout|abort/i.test(error.message)) throw new AppError('db', 'Tidak dapat terhubung ke layanan login. Coba lagi sebentar.');
       throw new AppError('auth', 'Email atau password salah.');
     }
-    await logActivity({ actorId: data.user?.id ?? null, action: 'auth.login', entity: 'auth', detail: { email: v.email } });
+    // Halaman ini khusus karyawan: akun tanpa profil aktif (mis. akun customer) tidak boleh mempertahankan sesi di sini.
+    const { data: profile, error: profileError } = await sb.from('profiles').select('id,active').eq('id', data.user.id).maybeSingle();
+    if (profileError) { await sb.auth.signOut(); throw new AppError('db', 'Tidak dapat memverifikasi akun. Coba lagi sebentar.'); }
+    if (!profile || !profile.active) {
+      await sb.auth.signOut();
+      throw new AppError('forbidden', 'Akun ini tidak memiliki akses karyawan atau belum diaktifkan admin. Customer silakan gunakan Login Customer.');
+    }
+    await logActivity({ actorId: data.user.id, action: 'auth.login', entity: 'auth', detail: { email: v.email } });
     redirect('/dashboard');
   });
 }
@@ -26,5 +33,5 @@ export async function logoutAction() {
   const { data } = await sb.auth.getUser();
   if (data.user) await logActivity({ actorId: data.user.id, action: 'auth.logout', entity: 'auth' });
   await sb.auth.signOut();
-  redirect('/login');
+  redirect('/staff/login');
 }

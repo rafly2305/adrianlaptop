@@ -99,7 +99,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
     <>
       <PageHeader title="Produk, Unit & Nomor Seri" sub={`Data inventaris toko ${ctx.branch?.name ?? 'Cidodol'}`}
         actions={<>
-          {write && <Link className="btn-primary" href="/inventory/receive">Barang masuk</Link>}
+          {write && <Link className="btn-primary" href="/inventory/transactions?tab=masuk">Barang masuk</Link>}
           {write && <Link className="btn-ghost" href="/inventory/products/new">Produk baru</Link>}
           {write && <Link className="btn-ghost" href="/inventory/import">Impor CSV</Link>}
           <a className="btn-ghost" href={`/api/export/inventory`}>Ekspor CSV</a>

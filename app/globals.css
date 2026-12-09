@@ -156,17 +156,17 @@
 .mobile-menu nav a:hover { background:#f1f6fb; }
 @media(max-width:720px) { .mobile-menu { display:block; } }
 
-/* Dropdown Login (header publik) */
-.login-menu { position:relative; }
-.login-trigger { display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:0 17px; border:0; border-radius:8px; background:#174d86; color:#fff; font-size:13px; font-weight:700; cursor:pointer; transition:background .2s; }
+/* Tombol Login Customer (header publik) dan tautan kecil Akses Karyawan (footer) */
+.login-trigger { display:inline-flex; align-items:center; justify-content:center; gap:.3em; min-height:40px; padding:0 17px; border:0; border-radius:8px; background:#174d86; color:#fff; font-size:13px; font-weight:700; white-space:nowrap; text-decoration:none; cursor:pointer; transition:background .2s; }
 .login-trigger:hover { background:#123f70; }
-.login-trigger .chev { font-size:11px; transition:transform .2s; }
-.login-trigger .chev.open { transform:rotate(180deg); }
-.login-panel { position:absolute; top:calc(100% + 8px); right:0; z-index:60; display:grid; gap:4px; min-width:250px; padding:8px; border:1px solid #e4ebf3; border-radius:12px; background:#fff; box-shadow:0 18px 40px rgba(17,39,66,.18); }
-.login-panel a { display:block; padding:11px 13px; border-radius:8px; text-decoration:none; }
-.login-panel a:hover,.login-panel a:focus-visible { background:#f1f6fb; }
-.login-panel b { display:block; color:#17304f; font-size:13px; }
-.login-panel small { display:block; margin-top:3px; color:#718096; font-size:11px; }
+.login-trigger:focus-visible { outline:2px solid #174d86; outline-offset:2px; }
+@media(max-width:420px) {
+ .nav-inner { gap:8px; }.nav-inner .brand-lockup { gap:8px; }.nav-inner .brand-lockup small { letter-spacing:.05em; }
+ .login-trigger { padding:0 9px; font-size:11px; }
+}
+@media(max-width:374px) { .login-extra { display:none; } }
+.footer-inner a.staff-access { color:#8593a6; font-size:10px; font-weight:500; padding:6px 2px; }
+.footer-inner a.staff-access:hover { color:#c2cfdd; }
 .complaint-grid { display:grid; grid-template-columns:1.1fr .9fr; align-items:center; gap:70px; }
 .complaint-grid h2,.guide-section h2 { margin-top:13px; color:#172c49; font-size:clamp(28px,3.4vw,38px); line-height:1.18; letter-spacing:-.035em; }
 .complaint-grid p { margin:17px 0 24px; color:#64748b; font-size:14px; line-height:1.9; }

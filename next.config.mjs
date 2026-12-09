@@ -5,6 +5,10 @@ const nextConfig = {
   // Setelah stabil, boleh dihapus dua blok di bawah ini lalu jalankan `npm run typecheck` untuk merapikan.
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
+  // URL login karyawan lama (/login) dialihkan ke /staff/login agar bookmark & tautan lama tetap berfungsi.
+  async redirects() {
+    return [{ source: '/login', destination: '/staff/login', permanent: false }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Frame-Options', value: 'DENY' },

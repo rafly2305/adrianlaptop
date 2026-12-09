@@ -18,7 +18,7 @@ export default function CustomerLoginPage() {
           <SubmitButton className="btn-primary w-full">Masuk</SubmitButton>
         </ActionForm>
         <p className="mt-5 text-center text-sm text-ink-500">Belum punya akun? <Link className="font-medium text-brand underline" href="/register">Daftar sekarang</Link></p>
-        <p className="mt-3 text-center text-xs text-ink-500"><Link href="/login" className="underline">Login karyawan</Link></p>
+        <p className="mt-3 text-center text-xs text-ink-500"><Link href="/" className="underline">← Kembali ke beranda</Link></p>
       </section>
     </main>
   );
