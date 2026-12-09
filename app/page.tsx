@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
@@ -34,10 +35,7 @@ export default function PublicHomePage() {
     <main className="public-site">
       <header className="public-nav">
         <div className="public-container nav-inner">
-          <Link href="/" className="brand-lockup" aria-label="Adrian Laptop Store Beranda">
-            <span className="brand-mark">A</span>
-            <span><strong>ADRIAN</strong><small>LAPTOP STORE · CIDODOL</small></span>
-          </Link>
+          <Link href="/" className="brand-logo" aria-label="Adrian Laptop Store Beranda"><Image src="/logo1.png" alt="Adrian Laptop Store" width={2172} height={724} sizes="132px" priority /></Link>
           <nav className="desktop-nav" aria-label="Navigasi utama">
             <a href="#beranda">Beranda</a><a href="#tentang">Tentang Kami</a><a href="#layanan">Layanan</a><a href="#garansi">Garansi</a><a href="#kontak">Hubungi Kami</a>
           </nav>
@@ -76,7 +74,7 @@ export default function PublicHomePage() {
 
       <section className="contact-section" id="kontak"><div className="public-container contact-grid"><div><span className="section-kicker light-kicker">KUNJUNGI KAMI</span><h2>Adrian Laptop Store Cidodol</h2><p>Silakan hubungi atau kunjungi toko untuk konsultasi, pemeriksaan unit, dan kebutuhan layanan pelanggan.</p></div><div className="contact-details"><div><small>ALAMAT</small><p>Jl. Masjid Cidodol, RT. 3/RW. 12, Grogol Selatan, Kec. Kebayoran Lama, Kota Jakarta Selatan, DKI Jakarta</p></div><div><small>WHATSAPP</small><p><a href="https://wa.me/628528654961" target="_blank" rel="noreferrer">0852-8653-4961 ↗</a></p></div><a className="map-link" href="https://www.google.com/maps/search/?api=1&query=Adrian+Laptop+Store+Cidodol" target="_blank" rel="noreferrer">Lihat lokasi di Google Maps ↗</a></div></div></section>
 
-      <footer className="public-footer"><div className="public-container footer-inner"><div className="brand-lockup footer-brand"><span className="brand-mark">A</span><span><strong>ADRIAN</strong><small>LAPTOP STORE · CIDODOL</small></span></div><p>© {new Date().getFullYear()} Adrian Laptop Store Cidodol. Portal layanan pelanggan.</p><div><Link href="/customer/login">Login Customer</Link><Link href="/staff/login" className="staff-access">Akses Karyawan</Link></div></div></footer>
+      <footer className="public-footer"><div className="public-container footer-inner"><Link href="/" className="brand-logo footer-logo" aria-label="Adrian Laptop Store Beranda"><Image src="/logo1.png" alt="Adrian Laptop Store" width={2172} height={724} sizes="108px" /></Link><p>© {new Date().getFullYear()} Adrian Laptop Store Cidodol. Portal layanan pelanggan.</p><div><Link href="/customer/login">Login Customer</Link><Link href="/staff/login" className="staff-access">Akses Karyawan</Link></div></div></footer>
     </main>
   );
 }
