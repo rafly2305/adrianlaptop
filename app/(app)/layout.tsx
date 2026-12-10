@@ -6,6 +6,7 @@ import { getContext } from '@/lib/context';
 import { can, ROLE_LABEL, type Perm } from '@/lib/permissions';
 import { logoutAction } from '../staff/login/actions';
 import { run } from '@/lib/db';
+import { OPEN_TICKET_STATUSES } from '@/lib/labels';
 
 type NavDef = { href: string; label: string; icon: NavItem['icon']; perm: Perm; match?: string[]; children?: (NavChild & { perm: Perm })[] };
 const NAV: { title: string; items: NavDef[] }[] = [
@@ -21,8 +22,11 @@ const NAV: { title: string; items: NavDef[] }[] = [
     { href: '/sales', label: 'Riwayat Transaksi', icon: 'sales', perm: 'sales.view' },
     { href: '/service', label: 'Customer Service', icon: 'service', perm: 'service.view', children: [
       { href: '/service', label: 'Daftar Tiket', perm: 'service.view' },
+      { href: '/service/new', label: 'Penerimaan Langsung', perm: 'service.create' },
       { href: '/service/purchase-links', label: 'Verifikasi Pembelian Customer', perm: 'service.verify' },
     ] },
+    { href: '/technician', label: 'Dashboard Teknisi', icon: 'technician', perm: 'technician.view' },
+    { href: '/cashier', label: 'Penagihan Servis', icon: 'cashier', perm: 'cashier.view' },
     { href: '/warranty', label: 'Garansi', icon: 'warranty', perm: 'service.view' },
     { href: '/reports', label: 'Laporan', icon: 'reports', perm: 'reports.view' },
   ] },
@@ -40,7 +44,7 @@ async function Notifications({ ids, scope, role }: { ids: string[]; scope: 'real
   const items: { href: string; text: string }[] = [];
   try {
   if (can(role, 'service.view')) {
-    const rows = await run<{ id: string }[]>('notif tiket', () => ctx.sb.from('service_tickets').select('id').in('branch_id', ids).eq('data_origin', scope).in('status', ['baru','menunggu_verifikasi_cs','menunggu_kelengkapan_data','menunggu_unit_diserahkan','pemeriksaan_awal','menunggu_teknisi','diproses','pemeriksaan_lanjutan','menunggu_persetujuan_customer','menunggu_spare_part','menunggu_pelanggan','sedang_diperbaiki','pengujian_hasil','siap_diambil']).limit(200));
+    const rows = await run<{ id: string }[]>('notif tiket', () => ctx.sb.from('service_tickets').select('id').in('branch_id', ids).eq('data_origin', scope).in('status', OPEN_TICKET_STATUSES).limit(200));
     if (rows.length) items.push({ href: '/service?status=open', text: `${rows.length} tiket layanan masih terbuka` });
   }
   if (can(role, 'inventory.view')) {

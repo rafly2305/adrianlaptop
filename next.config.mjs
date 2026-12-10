@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Foto servis diunggah lewat server action; batas total 4 MB (batas permintaan Vercel 4,5 MB).
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   // Agar deploy tidak tertahan oleh pemeriksaan gaya/tipe (kode tetap berjalan normal).
   // Setelah stabil, boleh dihapus dua blok di bawah ini lalu jalankan `npm run typecheck` untuk merapikan.
   eslint: { ignoreDuringBuilds: true },

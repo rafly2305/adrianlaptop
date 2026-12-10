@@ -1,0 +1,54 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { requireAction, type Ctx } from '@/lib/context';
+import { mutate } from '@/lib/db';
+import { parse, safe, uuid, type ActionState } from '@/lib/action';
+
+const refresh = (invoice?: string, ticket?: string) => {
+  revalidatePath('/cashier'); revalidatePath('/service');
+  if (invoice) revalidatePath(`/cashier/${invoice}`);
+  if (ticket) revalidatePath(`/service/${ticket}`);
+};
+const rpc = (ctx: Ctx, fn: string, args: Record<string, unknown>) => mutate(fn, () => ctx.sb.rpc(fn, args));
+
+export async function createInvoiceAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('cashier.manage');
+    const v = parse(z.object({ ticket: uuid }), fd);
+    const id = await mutate<string>('svc_create_invoice', () => ctx.sb.rpc('svc_create_invoice', { p_ticket: v.ticket }));
+    refresh(id, v.ticket);
+    redirect(`/cashier/${id}`);
+  });
+}
+
+export async function recordPaymentAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('cashier.manage');
+    const v = parse(z.object({ invoice: uuid, ticket: uuid, amount: z.coerce.number().positive('Nominal harus lebih dari 0.').max(1_000_000_000), method: z.string().min(2, 'Pilih metode pembayaran.'), reference: z.string().max(120).optional() }), fd);
+    await rpc(ctx, 'svc_record_payment', { p_invoice: v.invoice, p_amount: v.amount, p_method: v.method, p_reference: v.reference ?? null });
+    refresh(v.invoice, v.ticket);
+    return { ok: true, message: 'Pembayaran dicatat.' };
+  });
+}
+
+export async function reversePaymentAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('cashier.reverse');
+    const v = parse(z.object({ invoice: uuid, ticket: uuid, payment: uuid, reason: z.string().trim().min(5, 'Alasan reversal minimal 5 karakter.').max(500) }), fd);
+    await rpc(ctx, 'svc_reverse_payment', { p_payment: v.payment, p_reason: v.reason });
+    refresh(v.invoice, v.ticket);
+    return { ok: true, message: 'Pembayaran direversal.' };
+  });
+}
+
+export async function voidInvoiceAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('cashier.reverse');
+    const v = parse(z.object({ invoice: uuid, ticket: uuid, reason: z.string().trim().min(5, 'Alasan pembatalan minimal 5 karakter.').max(500) }), fd);
+    await rpc(ctx, 'svc_void_invoice', { p_invoice: v.invoice, p_reason: v.reason });
+    refresh(v.invoice, v.ticket);
+    return { ok: true, message: 'Invoice dibatalkan.' };
+  });
+}

@@ -3,9 +3,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { LayoutDashboard, Boxes, ShoppingCart, ReceiptText, LifeBuoy, ShieldCheck, BarChart3, Settings, Users, ScrollText, Package, ChevronDown, PanelLeftClose, PanelLeftOpen, Menu, Search, LogOut, X, MapPin } from 'lucide-react';
+import { LayoutDashboard, Boxes, ShoppingCart, ReceiptText, LifeBuoy, ShieldCheck, BarChart3, Settings, Users, ScrollText, Package, Wrench, Banknote, ChevronDown, PanelLeftClose, PanelLeftOpen, Menu, Search, LogOut, X, MapPin } from 'lucide-react';
 
-const ICONS = { dashboard: LayoutDashboard, inventory: Boxes, pos: ShoppingCart, sales: ReceiptText, service: LifeBuoy, warranty: ShieldCheck, reports: BarChart3, settings: Settings, users: Users, activity: ScrollText, products: Package } as const;
+const ICONS = { dashboard: LayoutDashboard, inventory: Boxes, pos: ShoppingCart, sales: ReceiptText, service: LifeBuoy, warranty: ShieldCheck, reports: BarChart3, settings: Settings, users: Users, activity: ScrollText, products: Package, technician: Wrench, cashier: Banknote } as const;
 export type NavChild = { href: string; label: string; match?: string[] };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; match?: string[]; children?: NavChild[] };
 export type NavGroup = { title: string; items: NavItem[] };
@@ -20,7 +20,8 @@ const EXTRA: [RegExp, string[]][] = [
   [/^\/inventory$/, ['Produk', 'Unit & Nomor Seri']],
   [/^\/inventory\/opname\/[^/]+$/, ['Inventaris', 'Stok Opname', 'Detail']],
   [/^\/service\/purchase-links$/, ['Customer Service', 'Verifikasi Pembelian Customer']],
-  [/^\/service\/new$/, ['Customer Service', 'Tiket Baru']],
+  [/^\/service\/new$/, ['Customer Service', 'Penerimaan Langsung']],
+  [/^\/cashier\/[^/]+$/, ['Penagihan Servis', 'Detail Invoice']],
   [/^\/service\/[^/]+$/, ['Customer Service', 'Detail Tiket']],
   [/^\/search$/, ['Pencarian']],
 ];

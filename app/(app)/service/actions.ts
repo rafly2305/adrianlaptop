@@ -109,48 +109,6 @@ export async function recordClaimIntakeAction(_p: ActionState, fd: FormData): Pr
   });
 }
 
-export async function recordClaimDiagnosisAction(_p: ActionState, fd: FormData): Promise<ActionState> {
-  return safe(async () => {
-    const ctx = await requireAction('service.diagnose');
-    const v = parse(z.object({
-      id: uuid, summary: z.string().trim().min(5, 'Ringkasan diagnosis wajib diisi.').max(2000),
-      cause: z.string().trim().min(3, 'Penyebab kerusakan wajib diisi.').max(1000),
-      coverage: z.enum(['ditanggung','tidak_ditanggung','perlu_pemeriksaan_lanjutan']),
-      estimate: z.string().optional(), note: z.string().max(1000).optional(),
-    }), fd);
-    const estimate = v.estimate ? Number(v.estimate) : null;
-    if (estimate !== null && (!Number.isFinite(estimate) || estimate < 0)) throw new AppError('validation', 'Estimasi biaya tidak valid.');
-    const { error } = await ctx.sb.rpc('staff_record_claim_diagnosis', {
-      p_ticket: v.id, p_summary: v.summary, p_damage_cause: v.cause,
-      p_coverage: v.coverage, p_paid_estimate: estimate, p_note: v.note ?? null,
-    });
-    if (error) throw new AppError('validation', 'Diagnosis belum dapat disimpan. Pastikan pemeriksaan awal dan penerimaan unit sudah selesai.');
-    revalidatePath(`/service/${v.id}`); revalidatePath('/service');
-    return { ok: true, message: v.coverage === 'ditanggung' ? 'Diagnosis tersimpan. Perbaikan garansi dapat dilanjutkan.'
-      : v.coverage === 'tidak_ditanggung' ? 'Diagnosis tersimpan. Menunggu keputusan customer atas penawaran servis.'
-      : 'Diagnosis tersimpan. Pemeriksaan lanjutan diperlukan.' };
-  });
-}
-
-export async function updateClaimProgressAction(_p: ActionState, fd: FormData): Promise<ActionState> {
-  return safe(async () => {
-    const ctx = await requireAction('service.diagnose');
-    const v = parse(z.object({
-      id: uuid,
-      status: z.enum(['pemeriksaan_lanjutan','menunggu_spare_part','sedang_diperbaiki','pengujian_hasil','siap_diambil','selesai','ditolak','dibatalkan']),
-      note: z.string().trim().min(3, 'Catatan perkembangan wajib diisi.').max(1000),
-      eta: z.string().optional(), resolution: z.string().max(2000).optional(), test_result: z.string().max(2000).optional(),
-    }), fd);
-    const { error } = await ctx.sb.rpc('staff_update_claim_progress', {
-      p_ticket: v.id, p_status: v.status, p_note: v.note, p_eta: v.eta ?? null,
-      p_resolution: v.resolution ?? null, p_test_result: v.test_result ?? null,
-    });
-    if (error) throw new AppError('validation', 'Perkembangan klaim belum dapat disimpan. Periksa persyaratan status dan catatan.');
-    revalidatePath(`/service/${v.id}`); revalidatePath('/service');
-    return { ok: true, message: 'Perkembangan klaim berhasil diperbarui.' };
-  });
-}
-
 export async function rejectClaimIntakeAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
     const ctx = await requireAction('service.verify');

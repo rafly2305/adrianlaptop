@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { requirePage } from '@/lib/context';
 import { run } from '@/lib/db';
 import { can } from '@/lib/permissions';
@@ -12,6 +13,7 @@ const VALID = ['completed', 'partially_returned', 'returned']; // semua transaks
 
 export default async function Dashboard({ searchParams }: { searchParams: SP }) {
   const ctx = await requirePage('dashboard.view');
+  if (ctx.role === 'technician') redirect('/technician');
   const sp = await searchParams;
   const today = ymdWIB();
   const to = isYmd(sp.to) ? sp.to : today;

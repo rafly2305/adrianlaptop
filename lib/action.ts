@@ -23,3 +23,12 @@ export function parse<T extends z.ZodTypeAny>(schema: T, fd: FormData): z.infer<
 
 export const uuid = z.string().uuid('ID tidak valid');
 export const optUuid = z.string().uuid().optional();
+
+/** Baca kolom JSON (mis. baris rincian dari RowsEditor) dan validasi dengan zod. */
+export function jsonField<T extends z.ZodTypeAny>(fd: FormData, name: string, schema: T): z.infer<T> {
+  let raw: unknown;
+  try { raw = JSON.parse(String(fd.get(name) ?? '')); } catch { throw new AppError('validation', 'Data rincian tidak valid.'); }
+  const r = schema.safeParse(raw);
+  if (!r.success) throw new AppError('validation', r.error.issues[0]?.message ?? 'Rincian tidak valid.');
+  return r.data;
+}
