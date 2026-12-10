@@ -8,6 +8,7 @@ Untuk database Supabase yang **sudah berjalan** (LANGKAH-1..4, PERBAIKAN, dan RE
 | 1 | `SERVIS-1_enum.sql` | **Run sendiri.** Menambah 4 status baru. |
 | 2 | `SERVIS-2_skema.sql` | Tabel baru, kolom baru, RLS, bucket foto `service-photos` (privat), tabel transisi status. |
 | 3 | `SERVIS-3_fungsi.sql` | Fungsi alur kerja. Juga memindahkan estimasi lama (satu angka) menjadi estimasi versi 1. |
+| 4 | `SERVIS-4_revisi-estimasi-pembayaran.sql` | **Revisi terbaru.** Estimasi langsung CS + validasi teknisi, pembayaran oleh CS (kembalian, konfirmasi manual, anti ganda), nomor struk, log cetak. Jalankan setelah 1-3 (tanpa mengulang SERVIS-1). |
 
 Ketiganya aman dijalankan ulang. Peringatan "destructive operation" dari Supabase muncul karena kata `drop policy if exists`/`replace`; pilih **Run this query**.
 
@@ -41,3 +42,32 @@ select count(*) from service_estimates;                                -- = juml
 - Spare part dicatat pada tiket, **belum otomatis mengurangi stok** inventaris.
 - Teknisi masih dapat membaca kolom `cost_price` pada unit yang terkait tiketnya (RLS tidak bisa membatasi kolom).
 - Role Kasir memakai role `sales` yang sudah ada.
+
+
+---
+# Revisi: estimasi CS, pembayaran oleh CS, nota & struk (SERVIS-4)
+
+## Alur baru
+- **Estimasi langsung CS** (tab Estimasi): hanya untuk servis berbayar setelah laptop dicatat diterima. Estimasi langsung tersampaikan ke pelanggan dengan label *Menunggu Validasi Teknisi*. Tiket tetap diteruskan ke teknisi.
+- **Validasi teknisi**: setelah mengisi diagnosis, teknisi memilih *Sesuai* atau *Tidak sesuai*. *Sesuai* + sudah disetujui pelanggan → perbaikan mulai. *Tidak sesuai* → teknisi membuat estimasi revisi (alasan wajib); estimasi CS ditandai *Direvisi* dan tetap tersimpan.
+- **Perbaikan hanya jalan bila** estimasi disetujui pelanggan **dan** (bila dibuat CS) sudah divalidasi teknisi. Kerusakan tambahan (butuh alasan) menahan pekerjaan sampai diputuskan; yang ditolak tidak masuk tagihan.
+- **Laptop mati total / sebab belum jelas**: CS cukup mencatat keluhan; teknisi mendiagnosis dan membuat estimasi; CS menyampaikan.
+- **Pembayaran oleh CS** (menu *Tagihan & Pembayaran*): hanya setelah QC lulus. Tunai: uang diterima → kembalian dihitung. QRIS/Transfer/Debit: wajib nomor referensi dan centang konfirmasi manual (tidak ada integrasi payment gateway, jadi tidak ada klaim lunas otomatis). Role `sales` tetap boleh; reversal & pembatalan invoice tetap khusus admin.
+- **Anti pembayaran ganda**: setiap form membawa ID permintaan unik; kirim ulang (klik dua kali) tidak membuat pembayaran baru. Total pembayaran tidak bisa melebihi tagihan.
+- **Cetak**: *Nota servis* (`/print/servis/nota/<tiket>`) dan *Struk pembayaran* (`/print/servis/struk/<pembayaran>`), pilihan kertas 58/80 mm, pratinjau sama dengan hasil cetak. Cetak ulang memakai data asli dan hanya menambah catatan di log (tertulis *SALINAN*), tidak membuat transaksi baru.
+- **Wawancara & dugaan awal CS** dicatat terpisah dari diagnosis teknisi. **Informasi garansi servis** (opsional) bisa diisi di tab Tagihan dan ikut tercetak.
+
+## Pemeriksaan sesudah SERVIS-4
+```sql
+select count(*) from service_payments where receipt_no is null;                 -- harus 0
+select column_name from information_schema.columns where table_name='service_estimates' and column_name in ('origin','validation_status');  -- 2 baris
+select proname from pg_proc where proname in ('svc_cs_create_estimate','svc_validate_estimate','svc_log_print');  -- 3 baris
+```
+
+## Pengujian otomatis
+`tests/servis_test.sql` lalu `tests/servis4_test.sql` (database uji saja).
+
+## Batasan
+- Kolom diskon pada invoice sudah ada dan tercetak bila > 0, tetapi belum ada layar untuk mengisinya (tagihan selalu mengikuti estimasi yang disetujui).
+- Printer thermal diuji sebatas tata letak CSS 58/80 mm; cek hasil cetak di printer toko Anda dan atur "margin: none / skala 100%" di dialog cetak bila perlu.
+- Estimasi CS yang sudah disetujui pelanggan tidak bisa diturunkan nominalnya oleh teknisi; selisih biaya tambahan lewat estimasi tambahan.

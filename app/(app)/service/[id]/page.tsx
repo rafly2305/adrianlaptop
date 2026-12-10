@@ -55,7 +55,7 @@ export default async function TicketDetail({ params, searchParams }: { params: P
   const tabs = [
     { key: 'ringkasan', label: 'Ringkasan' }, { key: 'penerimaan', label: 'Penerimaan' }, { key: 'diagnosis', label: 'Diagnosis', badge: diagnoses.length || undefined },
     { key: 'estimasi', label: 'Estimasi', badge: awaitingCs && f.cs ? awaitingCs : undefined }, { key: 'perbaikan', label: 'Perbaikan' }, { key: 'qc', label: 'QC' },
-    ...(showBilling ? [{ key: 'tagihan', label: 'Tagihan & serah terima' }] : []), { key: 'riwayat', label: 'Riwayat' },
+    ...(showBilling ? [{ key: 'tagihan', label: 'Tagihan, Pembayaran & Serah Terima' }] : []), { key: 'riwayat', label: 'Riwayat' },
   ];
   return (
     <>
@@ -64,7 +64,7 @@ export default async function TicketDetail({ params, searchParams }: { params: P
           {t.warranty_decision ? <StatusBadge map={WARRANTY_DECISION} value={t.warranty_decision} /> : <StatusBadge map={WARRANTY_STATE} value={t.warranty_state} />}
           <span className="rounded-full bg-info-soft px-2 py-1 text-xs text-info">{TICKET_TYPE[t.ticket_type] ?? t.ticket_type}</span>
           {t.converted_from === 'klaim_garansi' && <span className="rounded-full bg-warn-soft px-2 py-1 text-xs text-warn">Dikonversi dari klaim garansi</span>}</span>}
-        actions={<><PrintButton label="Cetak" /><Link className="btn-ghost no-print" href={ctx.role === 'technician' ? '/technician' : '/service'}>Kembali</Link></>} />
+        actions={<>{f.handover && <Link className="btn-ghost no-print" href={`/print/servis/nota/${id}`} target="_blank">Nota servis</Link>}<PrintButton label="Cetak" /><Link className="btn-ghost no-print" href={ctx.role === 'technician' ? '/technician' : '/service'}>Kembali</Link></>} />
       <LinkTabs base={`/service/${id}`} current={tab} tabs={tabs} />
 
       {tab === 'ringkasan' && <div className="space-y-4">
@@ -100,8 +100,8 @@ export default async function TicketDetail({ params, searchParams }: { params: P
         {(t.ticket_type === 'klaim_garansi' || t.converted_from === 'klaim_garansi') && <ClaimIntake t={t} intake={intake} verify={verify && t.ticket_type === 'klaim_garansi'} claimClosed={claimClosed || t.status === 'menunggu_keputusan_garansi'} technicians={technicians} />}
       </div>}
       {tab === 'diagnosis' && <DiagnosisPanel t={t} f={f} diagnoses={diagnoses} photosBy={photosBy} />}
-      {tab === 'estimasi' && <EstimatePanel t={t} f={f} estimates={estimates} diagnoses={diagnoses} />}
-      {tab === 'perbaikan' && <RepairPanel t={t} f={f} repairs={repairs} photosBy={photosBy} pending={pending} />}
+      {tab === 'estimasi' && <EstimatePanel t={t} f={f} estimates={estimates} diagnoses={diagnoses} hasReceipt={!!receipt} />}
+      {tab === 'perbaikan' && <RepairPanel t={t} f={f} repairs={repairs} photosBy={photosBy} pending={pending} estimates={estimates} />}
       {tab === 'qc' && <QcPanel t={t} f={f} runs={qcRuns} />}
       {tab === 'tagihan' && showBilling && <BillingPanel t={{ ...t }} f={f} estimates={estimates} invoices={invoices} handover={handover} />}
       {tab === 'riwayat' && <HistoryPanel t={t} f={f} hist={hist} />}

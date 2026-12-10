@@ -34,6 +34,10 @@ export const WARRANTY_DECISION: Record<string, [string, Tone]> = {
 export const EST_STATUS: Record<string, [string, Tone]> = {
   siap_dikirim: ['Menunggu Dikirim CS', 'warn'], terkirim: ['Menunggu Persetujuan', 'info'], disetujui: ['Disetujui', 'ok'], ditolak: ['Ditolak', 'bad'], digantikan: ['Digantikan Revisi', 'mute'],
 };
+export const EST_VALIDATION: Record<string, [string, Tone]> = {
+  tidak_perlu: ['Estimasi Teknisi', 'mute'], menunggu_validasi: ['Menunggu Validasi Teknisi', 'warn'], sesuai: ['Tervalidasi Teknisi', 'ok'],
+  tidak_sesuai: ['Tidak Sesuai (perlu revisi)', 'bad'], direvisi: ['Sudah Direvisi', 'mute'],
+};
 export const INVOICE_STATUS: Record<string, [string, Tone]> = {
   belum_dibayar: ['Belum Dibayar', 'bad'], sebagian: ['Sebagian Dibayar', 'warn'], dibayar: ['Dibayar', 'ok'], dibatalkan: ['Dibatalkan', 'mute'],
 };

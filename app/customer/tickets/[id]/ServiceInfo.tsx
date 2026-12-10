@@ -32,13 +32,15 @@ export function ServiceInfo({ info, status, ticketId, isClaim }: { info: any; st
       {estimates.length > 0 && <section className="mt-5 rounded-lg border border-ink-300/60 bg-white p-5"><h2 className="font-semibold">Estimasi biaya</h2>
         <div className="mt-3 space-y-4">{estimates.map((e) => (
           <div key={e.id} className="rounded-md border border-ink-300/60 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><b>Versi {e.version}{e.kind === 'tambahan' ? ' (pekerjaan tambahan)' : ''}</b><span className="text-xs text-ink-500">{EST[e.status] ?? e.status}{e.est_days != null ? ` · estimasi ${e.est_days} hari` : ''}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><b>Versi {e.version}{e.kind === 'tambahan' ? ' (pekerjaan tambahan)' : e.origin === 'cs' ? ' (estimasi awal toko)' : ''}</b><span className="text-xs text-ink-500">{EST[e.status] ?? e.status}{e.est_days != null ? ` · estimasi ${e.est_days} hari` : ''}</span></div>
             <div className="mt-2 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-ink-500"><th>Rincian</th><th className="text-right">Jml</th><th className="text-right">Harga</th><th className="text-right">Subtotal</th></tr></thead><tbody>
               {(e.items ?? []).map((i: any, n: number) => <tr key={n}><td>{i.description} <span className="text-xs text-ink-500">({i.kind === 'jasa' ? 'jasa' : 'spare part'})</span></td><td className="text-right">{Number(i.qty)}</td><td className="text-right">{rp(i.unit_price)}</td><td className="text-right">{rp(i.subtotal)}</td></tr>)}
               <tr className="font-semibold"><td colSpan={3} className="pt-2 text-right">Total</td><td className="pt-2 text-right">{rp(e.total)}</td></tr></tbody></table></div>
             {e.customer_note && <p className="mt-2 text-sm">{e.customer_note}</p>}
+            {e.change_reason && <p className="mt-1 text-xs text-ink-500">Alasan perubahan: {e.change_reason}</p>}
+            {e.origin === 'cs' && e.validation === 'menunggu_validasi' && e.status !== 'ditolak' && <p className="mt-1 text-xs text-warn">Estimasi awal ini akan divalidasi teknisi setelah pemeriksaan; bila ada perbedaan, estimasi revisi akan disampaikan untuk persetujuan Anda.</p>}
             {e.decision && <p className="mt-2 text-xs text-ink-500">Keputusan Anda: {e.decision.decision === 'setuju' ? 'Setuju' : 'Tolak'} · {rp(e.decision.amount)} · {dt(e.decision.at)}</p>}
-            {e.status === 'terkirim' && status === 'menunggu_persetujuan_customer' && (
+            {e.status === 'terkirim' && e.validation !== 'tidak_sesuai' && ['menunggu_persetujuan_customer', 'menunggu_teknisi', 'pemeriksaan_awal'].includes(status) && (
               <div className="mt-4 grid gap-3 border-t border-ink-300/60 pt-4 sm:grid-cols-2">
                 <ActionForm action={customerDecideEstimateAction} className="space-y-2"><input type="hidden" name="ticket" value={ticketId} /><input type="hidden" name="estimate" value={e.id} /><input type="hidden" name="decision" value="setuju" />
                   <p className="text-xs text-ink-500">Dengan menyetujui, Anda menerima biaya {rp(e.total)} dan pekerjaan dimulai.</p><SubmitButton confirm={`Setujui estimasi ${rp(e.total)}?`}>Setujui estimasi</SubmitButton></ActionForm>

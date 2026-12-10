@@ -1,15 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 import Link from 'next/link';
 import { fdate, fdatetime, rupiah } from '@/lib/format';
-import { EST_STATUS, INVOICE_STATUS, QC_ITEMS, QC_RESULT, DEVICE_ORIGIN, WARRANTY_DECISION } from '@/lib/labels';
+import { EST_STATUS, EST_VALIDATION, INVOICE_STATUS, QC_ITEMS, QC_RESULT, DEVICE_ORIGIN, WARRANTY_DECISION } from '@/lib/labels';
 import { Badge, Card, Field, StatusBadge, TableWrap } from '@/components/ui';
 import { ActionForm, SubmitButton } from '@/components/ActionForm';
 import { RowsEditor } from '@/components/RowsEditor';
 import {
   addNoteAction, assignTechnicianAction, cancelTicketAction, classifyTicketAction, confirmNoChargeAction, createEstimateAction, decideWarrantyAction,
   handoverAction, logRepairAction, prepareReturnAction, receiveUnitAction, recordEstimateDecisionAction, saveDiagnosisAction, sendEstimateAction,
-  submitQcAction, techStartAction, techStatusAction,
+  submitQcAction, techStartAction, techStatusAction, csCreateEstimateAction, validateEstimateAction, setCsAssessmentAction, setServiceWarrantyAction,
 } from '../flow-actions';
+import { createInvoiceAction } from '../../cashier/actions';
 
 export type Flags = { cs: boolean; tech: boolean; cashier: boolean; handover: boolean; admin: boolean };
 type P = { t: any; f: Flags };
@@ -34,16 +35,16 @@ export function NextStep({ t, f, estimates }: P & { estimates: any[] }) {
     menunggu_verifikasi_cs: ['CS', 'Lengkapi verifikasi (tab Penerimaan) atau proses keluhan sebagai servis.'],
     menunggu_kelengkapan_data: ['CS', 'Menunggu kelengkapan data dari pelanggan.'],
     menunggu_unit_diserahkan: ['CS', 'Menunggu pelanggan membawa laptop. Catat penerimaan di tab Penerimaan begitu unit tiba.'],
-    menunggu_teknisi: ['Teknisi', 'Laptop sudah diterima. Teknisi memulai pemeriksaan (gratis).'],
+    menunggu_teknisi: ['Teknisi', 'Laptop sudah diterima. Teknisi memulai pemeriksaan (gratis). CS dapat membuat estimasi langsung bila kerusakan sudah jelas (tab Estimasi).'],
     pemeriksaan_awal: [pendingSend ? 'CS' : 'Teknisi', pendingSend ? 'Estimasi dari teknisi menunggu diperiksa dan dikirim CS (tab Estimasi).' : 'Teknisi mengisi diagnosis, lalu membuat estimasi bila perlu biaya.'],
     menunggu_keputusan_garansi: ['CS', 'CS/admin menetapkan keputusan cakupan garansi berdasarkan rekomendasi teknisi.'],
     menunggu_persetujuan_customer: ['Pelanggan', pendingDecision ? 'Menunggu pelanggan menyetujui/menolak estimasi (portal atau dicatat CS). Pekerjaan berbayar terkunci.' : 'Menunggu persetujuan pelanggan.'],
     sedang_diperbaiki: ['Teknisi', 'Teknisi mencatat perbaikan, lalu mengirim unit ke QC.'],
     menunggu_spare_part: ['Teknisi', 'Menunggu spare part tersedia.'],
     pengujian_hasil: ['Teknisi', 'Pengujian akhir (QC) sedang dilakukan.'],
-    siap_diambil: ['Kasir/CS', 'Hubungi pelanggan. Kasir membuat invoice bila ada biaya; bila gratis, CS konfirmasi tanpa tagihan (tab Tagihan).'],
-    menunggu_pembayaran: ['Kasir', 'Menunggu pelunasan di kasir.'],
-    menunggu_pengambilan: ['CS/Kasir', 'Menunggu pelanggan mengambil laptop. Catat serah terima di tab Tagihan.'],
+    siap_diambil: ['CS', 'QC berhasil. Hubungi pelanggan, lalu buat tagihan dan proses pembayaran (tab Tagihan); bila gratis, konfirmasi tanpa tagihan.'],
+    menunggu_pembayaran: ['CS', 'Menunggu pelunasan. CS memproses pembayaran dan mencetak struk.'],
+    menunggu_pengambilan: ['CS', 'Menunggu pelanggan mengambil laptop. Cetak struk bila perlu dan catat serah terima di tab Tagihan.'],
     estimasi_ditolak: ['CS', 'Estimasi ditolak. Siapkan laptop untuk dikembalikan tanpa biaya diagnosis.'],
     selesai: ['-', 'Tiket selesai.'], dibatalkan: ['-', 'Tiket dibatalkan.'],
   };
@@ -99,6 +100,7 @@ export function ReceiptPanel({ t, f, receipt, photos, staff }: P & { receipt: an
             <Field label="Asal laptop"><select className="input" name="origin" defaultValue={t.device_origin ?? 'pribadi'}><option value="pribadi">Laptop pribadi</option><option value="toko_lain">Toko lain</option><option value="adrian">Adrian Laptop Store</option></select></Field>
           </div>
           <Field label="Kondisi fisik / catatan"><textarea className="input" name="condition_notes" rows={3} required minLength={3} /></Field>
+          <Field label="Wawancara & dugaan awal CS (opsional)" hint="Riwayat kerusakan dan dugaan penyebab dari pelanggan. Bukan diagnosis teknisi."><textarea className="input" name="cs_assessment" rows={2} defaultValue={t.cs_assessment ?? ''} /></Field>
           <Field label="Kelengkapan" hint="Pisahkan dengan koma."><input className="input" name="accessories" /></Field>
           <Field label="Foto (maks. 4, total 4 MB)"><input className="input" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple /></Field>
           <Field label="Catatan tambahan"><input className="input" name="notes" /></Field>
@@ -116,9 +118,16 @@ export function DiagnosisPanel({ t, f, diagnoses, photosBy }: P & { diagnoses: a
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
+        <Card title="Keluhan & dugaan awal Customer Service">
+          <p className="text-sm"><b>Keluhan pelanggan:</b> {t.category} — {t.description}</p>
+          <p className="mt-2 text-sm"><b>Wawancara / dugaan awal CS:</b> {t.cs_assessment ?? <span className="text-ink-500">belum dicatat</span>}</p>
+          <p className="mt-1 text-xs text-ink-500">Ini catatan awal CS, bukan diagnosis teknis. Diagnosis teknis hanya oleh teknisi (di bawah).</p>
+          {f.cs && !closed(t) && <ActionForm action={setCsAssessmentAction} className="mt-3 space-y-2"><Hid id={t.id} />
+            <textarea className="input" name="text" rows={2} required minLength={3} defaultValue={t.cs_assessment ?? ''} placeholder="Riwayat kerusakan, penyebab menurut pelanggan, hasil pemeriksaan awal CS" /><SubmitButton className="btn-ghost">Simpan catatan CS</SubmitButton></ActionForm>}
+        </Card>
         {t.warranty_recommendation && <Card title="Rekomendasi teknisi untuk garansi"><p className="text-sm">{String(t.warranty_recommendation).replace(/_/g, ' ')} <span className="text-ink-500">(rekomendasi; keputusan oleh CS/admin)</span></p></Card>}
-        {diagnoses.length === 0 ? <Card><Note>Belum ada diagnosis.</Note></Card> : diagnoses.map((d) => (
-          <Card key={d.id} title={`Diagnosis #${d.seq}${d.is_additional ? ' (kerusakan tambahan)' : ''}`}>
+        {diagnoses.length === 0 ? <Card><Note>Belum ada hasil diagnosis teknisi.</Note></Card> : diagnoses.map((d) => (
+          <Card key={d.id} title={`Diagnosis teknisi #${d.seq}${d.is_additional ? ' (kerusakan tambahan)' : ''}`}>
             <p className="mb-2 text-xs text-ink-500">{fdatetime(d.created_at)} · {d.author?.full_name ?? '-'}{d.est_days != null ? ` · estimasi ${d.est_days} hari` : ''}</p>
             <p className="text-sm"><b>Hasil pemeriksaan:</b> {d.inspection_result}</p>
             {d.complaint && <p className="mt-1 text-sm"><b>Keluhan awal:</b> {d.complaint}</p>}
@@ -129,7 +138,7 @@ export function DiagnosisPanel({ t, f, diagnoses, photosBy }: P & { diagnoses: a
             <PhotoStrip photos={photosBy[d.id] ?? []} />
           </Card>))}
       </div>
-      {canWrite && <Card title={additional ? 'Tambah diagnosis (kerusakan tambahan)' : 'Isi diagnosis'}>
+      {canWrite && <Card title={additional ? 'Tambah diagnosis (kerusakan tambahan)' : 'Isi diagnosis teknisi'}>
         <ActionForm action={saveDiagnosisAction} className="space-y-3" resetOnSuccess><Hid id={t.id} />
           <Field label="Keluhan awal"><textarea className="input" name="complaint" rows={2} defaultValue={additional ? '' : t.description} /></Field>
           <Field label="Hasil pemeriksaan"><textarea className="input" name="inspection_result" rows={3} required minLength={3} /></Field>
@@ -147,56 +156,93 @@ export function DiagnosisPanel({ t, f, diagnoses, photosBy }: P & { diagnoses: a
 }
 
 // ============ Estimasi ============
-export function EstimatePanel({ t, f, estimates, diagnoses }: P & { estimates: any[]; diagnoses: any[] }) {
+const ESTIMATE_ROWS = [
+  { key: 'kind', label: 'Jenis', type: 'select' as const, options: [{ value: 'jasa', label: 'Jasa' }, { value: 'sparepart', label: 'Spare part' }] },
+  { key: 'description', label: 'Rincian', grow: true }, { key: 'qty', label: 'Jumlah', type: 'number' as const, step: '1', min: '1' }, { key: 'unit_price', label: 'Harga satuan', type: 'number' as const, step: '1000', min: '0' },
+];
+export function EstimatePanel({ t, f, estimates, diagnoses, hasReceipt }: P & { estimates: any[]; diagnoses: any[]; hasReceipt: boolean }) {
   const hasApproved = estimates.some((e) => e.status === 'disetujui');
   const awalDecided = estimates.some((e) => e.kind === 'awal' && ['disetujui', 'ditolak'].includes(e.status));
   const statusOk = ['pemeriksaan_awal', 'sedang_diperbaiki', 'menunggu_spare_part', 'menunggu_persetujuan_customer'].includes(t.status);
   const basisOk = t.ticket_type === 'servis_berbayar' || t.warranty_decision === 'ditanggung';
   const additional = hasApproved || t.status === 'sedang_diperbaiki' || t.status === 'menunggu_spare_part';
   const canCreate = f.tech && statusOk && basisOk && diagnoses.length > 0 && !(awalDecided && !additional);
+  const kindNow = additional ? 'tambahan' : 'awal';
+  const needReason = additional || estimates.some((e) => e.kind === kindNow && ['siap_dikirim', 'terkirim'].includes(e.status));
+  const canCsCreate = f.cs && t.ticket_type === 'servis_berbayar' && hasReceipt && ['menunggu_teknisi', 'pemeriksaan_awal'].includes(t.status) && !awalDecided;
+  const csNeedReason = estimates.some((e) => e.kind === 'awal' && ['siap_dikirim', 'terkirim'].includes(e.status));
+  const unvalidated = estimates.filter((e) => e.origin === 'cs' && e.validation_status === 'menunggu_validasi');
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
-        {estimates.length === 0 ? <Card><Note>Belum ada estimasi. Teknisi membuat estimasi setelah diagnosis; CS memeriksa dan mengirimkannya ke pelanggan.</Note></Card> : estimates.map((e) => {
+        {unvalidated.length > 0 && <Card><p className="text-sm text-warn">Estimasi awal CS menunggu validasi teknisi. Perbaikan belum dapat dimulai sebelum divalidasi dan disetujui pelanggan.</p></Card>}
+        {estimates.length === 0 ? <Card><Note>Belum ada estimasi. CS dapat membuat estimasi langsung bila kerusakan sudah jelas; bila belum, teknisi membuat estimasi setelah diagnosis.</Note></Card> : estimates.map((e) => {
           const dec = Array.isArray(e.decision) ? e.decision[0] : e.decision;
           return (
-            <Card key={e.id} title={`Estimasi versi ${e.version} (${e.kind === 'awal' ? 'awal' : 'tambahan'})`} actions={<StatusBadge map={EST_STATUS} value={e.status} />}>
-              <p className="mb-2 text-xs text-ink-500">Dibuat {fdatetime(e.created_at)} oleh {e.author?.full_name ?? '-'}{e.est_days != null ? ` · ${e.est_days} hari` : ''}{e.sent_at ? ` · dikirim ${fdatetime(e.sent_at)}` : ''}</p>
+            <Card key={e.id} title={`Estimasi versi ${e.version} (${e.kind === 'awal' ? 'awal' : 'tambahan'}) · ${e.origin === 'cs' ? 'dibuat CS' : 'dibuat teknisi'}`} actions={<span className="flex gap-1"><StatusBadge map={EST_STATUS} value={e.status} />{e.origin === 'cs' && <StatusBadge map={EST_VALIDATION} value={e.validation_status} />}</span>}>
+              <p className="mb-2 text-xs text-ink-500">Dibuat {fdatetime(e.created_at)} oleh {e.author?.full_name ?? '-'}{e.est_days != null ? ` · ${e.est_days} hari` : ''}{e.sent_at ? ` · disampaikan ${fdatetime(e.sent_at)}` : ''}</p>
               <TableWrap><table className="tbl"><thead><tr><th>Rincian</th><th>Jenis</th><th className="text-right">Jml</th><th className="text-right">Harga</th><th className="text-right">Subtotal</th></tr></thead><tbody>
                 {(e.items ?? []).map((i: any) => <tr key={i.id}><td>{i.description}</td><td>{i.kind === 'jasa' ? 'Jasa' : 'Spare part'}</td><td className="text-right">{Number(i.qty)}</td><td className="text-right">{money(i.unit_price)}</td><td className="text-right">{money(i.subtotal)}</td></tr>)}
                 <tr><td colSpan={4} className="text-right font-semibold">Total</td><td className="text-right font-semibold">{money(e.total)}</td></tr></tbody></table></TableWrap>
+              {e.change_reason && <p className="mt-2 text-sm"><b>Alasan perubahan:</b> {e.change_reason}</p>}
               {e.customer_note && <p className="mt-2 text-sm"><b>Catatan untuk pelanggan:</b> {e.customer_note}</p>}
               {e.tech_note && <p className="mt-2 rounded bg-canvas p-2 text-xs"><b>Catatan teknisi (internal):</b> {e.tech_note}</p>}
+              {e.validation_note && <p className="mt-2 rounded bg-canvas p-2 text-xs"><b>Validasi teknisi:</b> {e.validation_note}</p>}
               {dec && <p className="mt-2 text-sm"><b>Keputusan pelanggan:</b> {dec.decision === 'setuju' ? 'Setuju' : 'Tolak'} · {money(dec.amount)} · versi {dec.version} · {fdatetime(dec.created_at)} · {dec.decided_via === 'portal' ? 'melalui portal' : 'dicatat CS'}{dec.note ? ` · ${dec.note}` : ''}</p>}
+              {f.tech && e.origin === 'cs' && e.validation_status === 'menunggu_validasi' && t.status === 'pemeriksaan_awal' && diagnoses.length > 0 && (
+                <ActionForm action={validateEstimateAction} className="mt-3 space-y-2 border-t border-ink-300/60 pt-3"><Hid id={t.id} /><input type="hidden" name="estimate" value={e.id} />
+                  <p className="text-xs text-ink-500">Bandingkan estimasi awal CS dengan hasil diagnosis Anda. &ldquo;Tidak sesuai&rdquo; hanya untuk estimasi yang belum diputuskan pelanggan; setelah itu buat estimasi revisi.</p>
+                  <Field label="Hasil validasi"><select className="input" name="result" defaultValue="sesuai"><option value="sesuai">Sesuai dengan kerusakan</option><option value="tidak_sesuai">Tidak sesuai, perlu revisi</option></select></Field>
+                  <Field label="Catatan validasi"><input className="input" name="note" required minLength={3} /></Field><SubmitButton>Simpan validasi</SubmitButton></ActionForm>)}
               {f.cs && e.status === 'siap_dikirim' && <ActionForm action={sendEstimateAction} className="mt-3 space-y-2"><Hid id={t.id} /><input type="hidden" name="estimate" value={e.id} /><Field label="Catatan untuk pelanggan (opsional)"><input className="input" name="note" defaultValue={e.customer_note ?? ''} maxLength={1000} /></Field><SubmitButton confirm="Kirim estimasi ini ke portal pelanggan?">Periksa & kirim ke pelanggan</SubmitButton></ActionForm>}
-              {f.cs && e.status === 'terkirim' && <ActionForm action={recordEstimateDecisionAction} className="mt-3 space-y-2 border-t border-ink-300/60 pt-3"><Hid id={t.id} /><input type="hidden" name="estimate" value={e.id} />
+              {f.cs && e.status === 'terkirim' && e.validation_status !== 'tidak_sesuai' && <ActionForm action={recordEstimateDecisionAction} className="mt-3 space-y-2 border-t border-ink-300/60 pt-3"><Hid id={t.id} /><input type="hidden" name="estimate" value={e.id} />
                 <p className="text-xs text-ink-500">Pelanggan memberi keputusan langsung di toko / telepon? Catat di sini.</p>
                 <Field label="Keputusan"><select className="input" name="decision" defaultValue="setuju"><option value="setuju">Pelanggan menyetujui</option><option value="tolak">Pelanggan menolak</option></select></Field>
                 <Field label="Siapa & bagaimana (bukti)"><input className="input" name="note" required minLength={3} placeholder="Mis. disetujui langsung oleh pemilik di toko" /></Field><SubmitButton confirm="Simpan keputusan pelanggan?">Catat keputusan</SubmitButton></ActionForm>}
             </Card>);
         })}
       </div>
-      {canCreate && <Card title={additional ? 'Buat estimasi tambahan' : 'Buat estimasi biaya'}>
-        <p className="mb-2 text-xs text-ink-500">Estimasi ini diperiksa dan dikirim oleh Customer Service. Pekerjaan berbayar baru dimulai setelah pelanggan menyetujui. Estimasi sebelumnya tetap tersimpan.</p>
-        <ActionForm action={createEstimateAction} className="space-y-3"><Hid id={t.id} /><input type="hidden" name="additional" value={additional ? 'yes' : 'no'} />
-          <RowsEditor name="items" showTotal addLabel="Tambah rincian" columns={[
-            { key: 'kind', label: 'Jenis', type: 'select', options: [{ value: 'jasa', label: 'Jasa' }, { value: 'sparepart', label: 'Spare part' }] },
-            { key: 'description', label: 'Rincian', grow: true }, { key: 'qty', label: 'Jumlah', type: 'number', step: '1', min: '1' }, { key: 'unit_price', label: 'Harga satuan', type: 'number', step: '1000', min: '0' }]}
-            initial={[{ kind: 'jasa', description: '', qty: '1', unit_price: '' }]} />
-          <Field label="Estimasi waktu (hari)"><input className="input" type="number" name="est_days" min="0" max="365" /></Field>
-          <Field label="Catatan untuk pelanggan"><textarea className="input" name="customer_note" rows={2} /></Field>
-          <Field label="Catatan internal"><textarea className="input" name="note" rows={2} /></Field>
-          <SubmitButton>Kirim ke Customer Service</SubmitButton></ActionForm></Card>}
+      <div className="space-y-4">
+        {canCsCreate && <Card title="Estimasi langsung oleh CS (hari penerimaan)">
+          <p className="mb-2 text-xs text-ink-500">Gunakan bila keluhan jelas dan harga sudah diketahui. Tidak menggantikan diagnosis teknisi: teknisi tetap memvalidasi. Bila penyebab belum jelas (mis. mati total), lewati dan tunggu estimasi teknisi.</p>
+          <ActionForm action={csCreateEstimateAction} className="space-y-3"><Hid id={t.id} />
+            <RowsEditor name="items" showTotal addLabel="Tambah rincian" columns={ESTIMATE_ROWS} initial={[{ kind: 'jasa', description: '', qty: '1', unit_price: '' }]} />
+            <Field label="Estimasi waktu (hari)"><input className="input" type="number" name="est_days" min="0" max="365" /></Field>
+            <Field label="Catatan untuk pelanggan"><textarea className="input" name="customer_note" rows={2} /></Field>
+            {csNeedReason && <Field label="Alasan perubahan estimasi"><input className="input" name="reason" required minLength={5} /></Field>}
+            <SubmitButton confirm="Sampaikan estimasi awal ini kepada pelanggan?">Buat & sampaikan estimasi awal</SubmitButton></ActionForm></Card>}
+        {canCreate && <Card title={additional ? 'Buat estimasi tambahan (kerusakan tambahan)' : 'Buat estimasi biaya (teknisi)'}>
+          <p className="mb-2 text-xs text-ink-500">Estimasi ini diperiksa dan dikirim oleh Customer Service. Pekerjaan berbayar baru dimulai setelah pelanggan menyetujui. Estimasi sebelumnya tetap tersimpan.</p>
+          <ActionForm action={createEstimateAction} className="space-y-3"><Hid id={t.id} /><input type="hidden" name="additional" value={additional ? 'yes' : 'no'} />
+            <RowsEditor name="items" showTotal addLabel="Tambah rincian" columns={ESTIMATE_ROWS} initial={[{ kind: 'jasa', description: '', qty: '1', unit_price: '' }]} />
+            <Field label="Estimasi waktu (hari)"><input className="input" type="number" name="est_days" min="0" max="365" /></Field>
+            {needReason && <Field label="Alasan perubahan biaya"><input className="input" name="reason" required minLength={5} placeholder="Mis. ditemukan engsel patah saat pembongkaran" /></Field>}
+            <Field label="Catatan untuk pelanggan"><textarea className="input" name="customer_note" rows={2} /></Field>
+            <Field label="Catatan internal"><textarea className="input" name="note" rows={2} /></Field>
+            <SubmitButton>Kirim ke Customer Service</SubmitButton></ActionForm></Card>}
+      </div>
     </div>
   );
 }
 
 // ============ Perbaikan ============
-export function RepairPanel({ t, f, repairs, photosBy, pending }: P & { repairs: any[]; photosBy: Record<string, any[]>; pending: boolean }) {
+export function RepairPanel({ t, f, repairs, photosBy, pending, estimates }: P & { repairs: any[]; photosBy: Record<string, any[]>; pending: boolean; estimates: any[] }) {
+  const approved = estimates.filter((e) => e.status === 'disetujui');
+  const waiting = estimates.filter((e) => ['siap_dikirim', 'terkirim'].includes(e.status));
   const canLog = f.tech && t.status === 'sedang_diperbaiki' && !pending;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
+        <Card title="Pekerjaan yang sudah disetujui">
+          {approved.length === 0 ? <Note>Belum ada pekerjaan berbayar yang disetujui{t.warranty_decision === 'ditanggung' ? ' (klaim garansi ditanggung: pekerjaan sesuai keputusan garansi).' : '. Teknisi belum boleh memulai.'}</Note> :
+            approved.map((e) => <div key={e.id} className="mb-2 text-sm"><b>Versi {e.version} ({e.kind === 'awal' ? 'awal' : 'tambahan'})</b> {e.origin === 'cs' && e.validation_status !== 'sesuai' ? <span className="text-warn">· menunggu validasi teknisi</span> : null}
+              <ul className="list-disc pl-5">{(e.items ?? []).map((i: any) => <li key={i.id}>{i.description} ×{Number(i.qty)}</li>)}</ul></div>)}
+        </Card>
+        {waiting.length > 0 && <Card title="Pekerjaan menunggu persetujuan (ditahan)">
+          <p className="mb-2 text-sm text-warn">Pekerjaan berikut belum boleh dikerjakan sampai pelanggan menyetujui biayanya.</p>
+          {waiting.map((e) => <div key={e.id} className="mb-2 text-sm"><b>Versi {e.version} ({e.kind === 'awal' ? 'awal' : 'tambahan'})</b> · {e.status === 'siap_dikirim' ? 'menunggu dikirim CS' : 'menunggu jawaban pelanggan'}
+            <ul className="list-disc pl-5">{(e.items ?? []).map((i: any) => <li key={i.id}>{i.description} ×{Number(i.qty)} — {money(i.subtotal)}</li>)}</ul></div>)}
+        </Card>}
         {pending && <Card><p className="text-sm text-warn">Pekerjaan dikunci: ada estimasi yang menunggu pengiriman atau persetujuan pelanggan.</p></Card>}
         {repairs.length === 0 ? <Card><Note>Belum ada catatan perbaikan.</Note></Card> : repairs.map((r) => (
           <Card key={r.id} title={r.action}>
@@ -246,11 +292,13 @@ export function QcPanel({ t, f, runs }: P & { runs: any[] }) {
 }
 
 // ============ Tagihan & serah terima ============
-export function BillingPanel({ t, f, estimates, invoices, handover }: P & { estimates: any[]; invoices: any[]; handover: any }) {
+export function BillingPanel({ t, f, estimates, invoices, handover, receiptNo }: P & { estimates: any[]; invoices: any[]; handover: any; receiptNo?: string }) {
   const total = approvedTotal(estimates);
   const inv = invoices.find((i) => i.status !== 'dibatalkan');
-  const paid = inv ? (inv.payments ?? []).filter((p: any) => p.status === 'aktif').reduce((n: number, p: any) => n + Number(p.amount), 0) : 0;
+  const pays: any[] = inv ? (inv.payments ?? []).slice().sort((a: any, b: any) => String(a.paid_at).localeCompare(String(b.paid_at))) : [];
+  const paid = pays.filter((p) => p.status === 'aktif').reduce((n: number, p: any) => n + Number(p.amount), 0);
   const canHandover = f.handover && (t.status === 'menunggu_pengambilan' || (f.admin && t.status === 'menunggu_pembayaran'));
+  const blocked = estimates.some((e) => e.status === 'disetujui' && ['menunggu_validasi', 'tidak_sesuai'].includes(e.validation_status));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title="Tagihan">
@@ -259,13 +307,24 @@ export function BillingPanel({ t, f, estimates, invoices, handover }: P & { esti
           {t.ticket_type === 'servis_berbayar' && t.converted_from === 'klaim_garansi' && <div><dt className="text-ink-500">Riwayat jenis layanan</dt><dd>Dikonversi dari klaim garansi (tidak ditanggung)</dd></div>}
           {inv ? <>
             <div><dt className="text-ink-500">Invoice</dt><dd><Link className="text-brand underline" href={`/cashier/${inv.id}`}>{inv.invoice_no}</Link> <StatusBadge map={INVOICE_STATUS} value={inv.status} /></dd></div>
-            <div><dt className="text-ink-500">Dibayar / sisa</dt><dd>{money(paid)} / {money(Number(inv.total) - paid)}</dd></div></> : <p className="text-ink-500">{total > 0 ? (t.status === 'siap_diambil' ? 'Siap ditagihkan. Kasir membuat invoice dari menu Penagihan.' : 'Invoice dibuat kasir setelah pekerjaan selesai dan lolos QC.') : 'Tidak ada tagihan untuk pelanggan.'}</p>}
+            <div><dt className="text-ink-500">Dibayar / sisa</dt><dd>{money(paid)} / {money(Number(inv.total) - paid)}</dd></div></> : <p className="text-ink-500">{total > 0 ? (t.status === 'siap_diambil' ? 'QC berhasil. Siap ditagihkan.' : 'Tagihan dibuat CS setelah pekerjaan selesai dan lolos QC.') : 'Tidak ada tagihan untuk pelanggan.'}</p>}
         </dl>
-        {f.cashier && t.status === 'siap_diambil' && total > 0 && !inv && <Link className="btn-primary mt-3 inline-block" href="/cashier">Ke menu Penagihan</Link>}
+        {f.cashier && t.status === 'siap_diambil' && total > 0 && !inv && (blocked
+          ? <p className="mt-3 text-sm text-warn">Estimasi CS belum divalidasi teknisi.</p>
+          : <ActionForm action={createInvoiceAction} className="mt-3"><input type="hidden" name="ticket" value={t.id} /><SubmitButton>Buat tagihan</SubmitButton></ActionForm>)}
+        {inv && inv.status !== 'dibayar' && inv.status !== 'dibatalkan' && f.cashier && <Link className="btn-primary mt-3 inline-block" href={`/cashier/${inv.id}`}>Proses pembayaran</Link>}
       </Card>
-      <Card title="Serah terima laptop">
+      <Card title="Pembayaran & struk">
+        {pays.length === 0 ? <Note>Belum ada pembayaran.</Note> : <ul className="space-y-2 text-sm">{pays.map((p: any) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-ink-300/60 p-2">
+          <span><b className="font-mono text-xs">{p.receipt_no ?? '-'}</b><br />{fdatetime(p.paid_at)} · {p.method} · {money(p.amount)}{Number(p.change_amount) > 0 ? ` (kembalian ${money(p.change_amount)})` : ''}{p.status !== 'aktif' ? ' · DIREVERSAL' : ''}</span>
+          {p.status === 'aktif' && f.handover && <Link className="btn-ghost no-print" href={`/print/servis/struk/${p.id}`} target="_blank">Cetak struk</Link>}</li>)}</ul>}
+        {f.handover && <div className="mt-3"><Link className="btn-ghost" href={`/print/servis/nota/${t.id}`} target="_blank">Cetak nota servis</Link></div>}
+        {f.cs && !closed(t) && <ActionForm action={setServiceWarrantyAction} className="mt-4 space-y-2 border-t border-ink-300/60 pt-3"><Hid id={t.id} />
+          <Field label="Informasi garansi servis (tercetak di nota & struk)" hint="Opsional. Mis. garansi servis 30 hari untuk komponen yang diganti."><input className="input" name="note" maxLength={300} defaultValue={t.service_warranty_note ?? ''} /></Field><SubmitButton className="btn-ghost">Simpan</SubmitButton></ActionForm>}
+      </Card>
+      <Card title="Serah terima laptop" className="lg:col-span-2">
         {handover ? <p className="text-sm">Diserahkan {fdatetime(handover.handed_over_at)} kepada <b>{handover.received_by_name}</b> oleh {handover.officer?.full_name ?? '-'}.{handover.payment_waiver_reason ? ` Tagihan dibebaskan: ${handover.payment_waiver_reason}` : ''}</p>
-          : canHandover ? <ActionForm action={handoverAction} className="space-y-3"><Hid id={t.id} />
+          : canHandover ? <ActionForm action={handoverAction} className="max-w-xl space-y-3"><Hid id={t.id} />
             {t.status === 'menunggu_pembayaran' && <p className="rounded bg-warn-soft p-2 text-xs text-warn">Tagihan belum lunas. Hanya admin yang dapat menyerahkan dengan otorisasi pembebasan.</p>}
             <Field label="Nama penerima"><input className="input" name="received_by" required minLength={2} defaultValue={t.customers?.name ?? ''} /></Field>
             <Field label="Catatan"><input className="input" name="note" /></Field>

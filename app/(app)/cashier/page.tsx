@@ -40,7 +40,7 @@ export default async function CashierPage() {
     </tbody></table></TableWrap>);
   return (
     <>
-      <PageHeader title="Penagihan servis" sub="Invoice dibuat kasir dari biaya yang sudah disetujui pelanggan. Pembayaran dilakukan saat laptop diambil." />
+      <PageHeader title="Tagihan & pembayaran servis" sub="Invoice dan pembayaran diproses Customer Service dari biaya yang sudah disetujui pelanggan, setelah QC berhasil." />
       <div className="mb-4 grid gap-3 sm:grid-cols-3"><Stat label="Siap ditagihkan" value={ready.length} tone={ready.length ? 'warn' : undefined} /><Stat label="Belum lunas" value={unpaid.length} tone={unpaid.length ? 'warn' : undefined} /><Stat label="Menunggu diambil" value={paid.length + noCharge.length} /></div>
       <h2 className="mb-2 text-sm font-semibold">Siap ditagihkan</h2><Table rows={ready} mode="bill" />
       <h2 className="mb-2 mt-6 text-sm font-semibold">Invoice belum lunas</h2><Table rows={unpaid} mode="pay" />

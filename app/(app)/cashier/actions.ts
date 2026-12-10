@@ -26,8 +26,13 @@ export async function createInvoiceAction(_p: ActionState, fd: FormData): Promis
 export async function recordPaymentAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
     const ctx = await requireAction('cashier.manage');
-    const v = parse(z.object({ invoice: uuid, ticket: uuid, amount: z.coerce.number().positive('Nominal harus lebih dari 0.').max(1_000_000_000), method: z.string().min(2, 'Pilih metode pembayaran.'), reference: z.string().max(120).optional() }), fd);
-    await rpc(ctx, 'svc_record_payment', { p_invoice: v.invoice, p_amount: v.amount, p_method: v.method, p_reference: v.reference ?? null });
+    const v = parse(z.object({
+      invoice: uuid, ticket: uuid, request: uuid, amount: z.coerce.number().positive('Nominal harus lebih dari 0.').max(1_000_000_000),
+      method: z.string().min(2, 'Pilih metode pembayaran.'), reference: z.string().max(120).optional(),
+      tendered: z.coerce.number().positive().max(1_000_000_000).optional(), confirmed: z.literal('yes').optional(),
+    }), fd);
+    await rpc(ctx, 'svc_record_payment', { p_invoice: v.invoice, p_amount: v.amount, p_method: v.method, p_reference: v.reference ?? null,
+      p_tendered: v.tendered ?? null, p_confirmed: v.confirmed === 'yes', p_request: v.request });
     refresh(v.invoice, v.ticket);
     return { ok: true, message: 'Pembayaran dicatat.' };
   });

@@ -102,6 +102,10 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_kind: 'Jenis catatan tidak valid.',
   invalid_technician_assignment: 'Teknisi yang dipilih tidak valid atau tidak aktif.',
   claim_not_found: 'Klaim tidak ditemukan.',
+  estimate_invalid_validation: 'Estimasi ini dinilai teknisi tidak sesuai. Tunggu estimasi revisi.',
+  insufficient_tendered: 'Uang yang diterima kurang dari nominal pembayaran.',
+  payment_not_confirmed: 'Centang konfirmasi bahwa dana non-tunai sudah benar-benar diterima.',
+  validation_required: 'Estimasi dari CS belum divalidasi teknisi.',
   price_not_set: 'Harga jual produk belum diisi di data Produk. Isi harga terlebih dahulu.',
 };
 

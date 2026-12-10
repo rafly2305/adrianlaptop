@@ -37,6 +37,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
             </div>
             <Field label="Jenis keluhan"><select className="input" name="category" required defaultValue=""><option value="" disabled>Pilih…</option>{TICKET_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
             <Field label="Keluhan pelanggan"><textarea className="input" name="description" rows={3} required minLength={3} /></Field>
+            <Field label="Wawancara & dugaan awal CS (opsional)" hint="Riwayat kerusakan dan dugaan penyebab. Bukan diagnosis teknisi; estimasi dibuat di tab Estimasi setelah tiket dibuat."><textarea className="input" name="cs_assessment" rows={2} /></Field>
           </div>
         </Card>
         <Card title="3. Kondisi saat diterima (servis umum)" className="lg:col-span-2">

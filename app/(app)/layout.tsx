@@ -26,7 +26,7 @@ const NAV: { title: string; items: NavDef[] }[] = [
       { href: '/service/purchase-links', label: 'Verifikasi Pembelian Customer', perm: 'service.verify' },
     ] },
     { href: '/technician', label: 'Dashboard Teknisi', icon: 'technician', perm: 'technician.view' },
-    { href: '/cashier', label: 'Penagihan Servis', icon: 'cashier', perm: 'cashier.view' },
+    { href: '/cashier', label: 'Tagihan & Pembayaran', icon: 'cashier', perm: 'cashier.view' },
     { href: '/warranty', label: 'Garansi', icon: 'warranty', perm: 'service.view' },
     { href: '/reports', label: 'Laporan', icon: 'reports', perm: 'reports.view' },
   ] },

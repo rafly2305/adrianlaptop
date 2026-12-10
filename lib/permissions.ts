@@ -24,7 +24,7 @@ export const PERMS = {
   'service.handover': ['super_admin', 'branch_admin', 'service_staff', 'sales'],
   'technician.view': ['super_admin', 'branch_admin', 'technician'],
   'cashier.view': ['super_admin', 'branch_admin', 'sales', 'finance', 'service_staff'],
-  'cashier.manage': ['super_admin', 'branch_admin', 'sales'],
+  'cashier.manage': ['super_admin', 'branch_admin', 'service_staff', 'sales'],
   'cashier.reverse': ['super_admin', 'branch_admin'],
   'reports.view': ['super_admin', 'branch_admin', 'finance'],
   'audit.view': ['super_admin', 'branch_admin'],

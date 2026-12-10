@@ -35,7 +35,7 @@ export async function createWalkinAction(_p: ActionState, fd: FormData): Promise
       unit_ref: z.string().max(80).optional(), category: z.string().min(2, 'Pilih jenis keluhan.').max(60), description: z.string().min(3, 'Keluhan wajib diisi.').max(2000),
       condition_notes: z.string().max(2000).optional(), accessories: z.string().max(500).optional(), receipt_notes: z.string().max(1000).optional(),
       screen: z.string().max(60).optional(), body: z.string().max(60).optional(), keyboard: z.string().max(60).optional(), ports: z.string().max(60).optional(),
-      assigned_to: z.string().uuid().optional(),
+      assigned_to: z.string().uuid().optional(), cs_assessment: z.string().max(2000).optional(),
     }), fd);
     if (!branchAllowed(ctx, v.branch_id)) throw new AppError('forbidden', 'Anda tidak memiliki akses ke cabang ini.');
     let unitId: string | null = null;
@@ -56,6 +56,7 @@ export async function createWalkinAction(_p: ActionState, fd: FormData): Promise
       p_branch: v.branch_id, p_customer: { name: v.customer_name, phone: v.customer_phone, address: v.customer_address }, p_type: v.type,
       p_device: { origin: v.origin ?? 'toko_lain', brand: v.brand, model: v.model, serial: v.serial }, p_unit: unitId,
       p_category: v.category, p_desc: v.description, p_receipt: receipt, p_assigned: v.assigned_to ?? null }));
+    if (v.cs_assessment?.trim()) await ctx.sb.rpc('svc_set_cs_assessment', { p_ticket: id, p_text: v.cs_assessment });
     if (files.length && receipt) {
       const photos = await uploadServicePhotos(id, files);
       await ctx.sb.rpc('svc_attach_receipt_photos', { p_ticket: id, p_photos: photos });
@@ -72,7 +73,7 @@ export async function receiveUnitAction(_p: ActionState, fd: FormData): Promise<
       id: uuid, condition_notes: z.string().min(3, 'Isi kondisi fisik laptop saat diterima.').max(2000), accessories: z.string().max(500).optional(), notes: z.string().max(1000).optional(),
       screen: z.string().max(60).optional(), body: z.string().max(60).optional(), keyboard: z.string().max(60).optional(), ports: z.string().max(60).optional(),
       origin: z.enum(['adrian', 'toko_lain', 'pribadi']).optional(), brand: z.string().max(80).optional(), model: z.string().max(120).optional(), serial: z.string().max(80).optional(),
-      assigned_to: z.string().uuid().optional(), confirm: z.literal('yes', { errorMap: () => ({ message: 'Centang konfirmasi bahwa laptop sudah diterima secara fisik.' }) }),
+      assigned_to: z.string().uuid().optional(), cs_assessment: z.string().max(2000).optional(), confirm: z.literal('yes', { errorMap: () => ({ message: 'Centang konfirmasi bahwa laptop sudah diterima secara fisik.' }) }),
     }), fd);
     await assertTicketVisible(ctx, v.id);
     const photos = await uploadServicePhotos(v.id, photoFiles(fd));
@@ -81,6 +82,7 @@ export async function receiveUnitAction(_p: ActionState, fd: FormData): Promise<
       accessories: (v.accessories ?? '').split(',').map((x) => x.trim()).filter(Boolean),
       physical_check: { layar: v.screen ?? 'belum_diperiksa', bodi: v.body ?? 'belum_diperiksa', keyboard: v.keyboard ?? 'belum_diperiksa', port: v.ports ?? 'belum_diperiksa' },
       device: { origin: v.origin, brand: v.brand, model: v.model, serial: v.serial } } });
+    if (v.cs_assessment?.trim()) await ctx.sb.rpc('svc_set_cs_assessment', { p_ticket: v.id, p_text: v.cs_assessment });
     refresh(v.id);
     return ok('Penerimaan unit dicatat. Tiket diteruskan ke antrean teknisi.');
   });
@@ -223,11 +225,11 @@ export async function saveDiagnosisAction(_p: ActionState, fd: FormData): Promis
 export async function createEstimateAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
     const ctx = await requireAction('service.diagnose');
-    const v = parse(z.object({ id: uuid, est_days: z.string().optional(), note: z.string().max(1000).optional(), customer_note: z.string().max(1000).optional(), additional: z.enum(['yes', 'no']).optional() }), fd);
+    const v = parse(z.object({ id: uuid, est_days: z.string().optional(), note: z.string().max(1000).optional(), customer_note: z.string().max(1000).optional(), additional: z.enum(['yes', 'no']).optional(), reason: z.string().max(500).optional() }), fd);
     const items = jsonField(fd, 'items', itemRows);
     const days = v.est_days ? Math.floor(Number(v.est_days)) : null;
     if (days !== null && (!Number.isFinite(days) || days < 0 || days > 365)) throw new AppError('validation', 'Estimasi hari tidak valid.');
-    await rpc(ctx, 'svc_create_estimate', { p_ticket: v.id, p_items: items, p_est_days: days, p_note: v.note ?? null, p_customer_note: v.customer_note ?? null, p_additional: v.additional === 'yes' });
+    await rpc(ctx, 'svc_create_estimate', { p_ticket: v.id, p_items: items, p_est_days: days, p_note: v.note ?? null, p_customer_note: v.customer_note ?? null, p_additional: v.additional === 'yes', p_reason: v.reason ?? null });
     refresh(v.id);
     return ok('Estimasi dibuat dan diteruskan ke Customer Service untuk diperiksa dan dikirim.');
   });
@@ -268,4 +270,57 @@ export async function submitQcAction(_p: ActionState, fd: FormData): Promise<Act
     refresh(v.id);
     return ok(res === 'lulus' ? 'QC lulus. Laptop siap diambil.' : 'QC belum lulus. Tiket dikembalikan ke proses perbaikan.');
   });
+}
+
+// ============ Revisi: estimasi langsung CS, validasi teknisi, catatan CS, cetak ============
+export async function csCreateEstimateAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('service.write');
+    const v = parse(z.object({ id: uuid, est_days: z.string().optional(), customer_note: z.string().max(1000).optional(), reason: z.string().max(500).optional() }), fd);
+    const items = jsonField(fd, 'items', itemRows);
+    const days = v.est_days ? Math.floor(Number(v.est_days)) : null;
+    if (days !== null && (!Number.isFinite(days) || days < 0 || days > 365)) throw new AppError('validation', 'Estimasi hari tidak valid.');
+    await rpc(ctx, 'svc_cs_create_estimate', { p_ticket: v.id, p_items: items, p_est_days: days, p_customer_note: v.customer_note ?? null, p_reason: v.reason ?? null });
+    refresh(v.id);
+    return ok('Estimasi awal dibuat dan disampaikan kepada pelanggan. Teknisi akan memvalidasi.');
+  });
+}
+
+export async function validateEstimateAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('service.diagnose');
+    const v = parse(z.object({ id: uuid, estimate: uuid, result: z.enum(['sesuai', 'tidak_sesuai']), note: z.string().trim().min(3, 'Catatan validasi minimal 3 karakter.').max(1000) }), fd);
+    await rpc(ctx, 'svc_validate_estimate', { p_estimate: v.estimate, p_result: v.result, p_note: v.note });
+    refresh(v.id);
+    return ok(v.result === 'sesuai' ? 'Estimasi CS tervalidasi.' : 'Estimasi ditandai tidak sesuai. Buat estimasi revisi.');
+  });
+}
+
+export async function setCsAssessmentAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('service.write');
+    const v = parse(z.object({ id: uuid, text: z.string().trim().min(3, 'Catatan minimal 3 karakter.').max(2000) }), fd);
+    await rpc(ctx, 'svc_set_cs_assessment', { p_ticket: v.id, p_text: v.text });
+    refresh(v.id);
+    return ok('Wawancara dan dugaan awal CS disimpan.');
+  });
+}
+
+export async function setServiceWarrantyAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('service.write');
+    const v = parse(z.object({ id: uuid, note: z.string().max(300).optional() }), fd);
+    await rpc(ctx, 'svc_set_service_warranty', { p_ticket: v.id, p_note: v.note ?? '' });
+    refresh(v.id);
+    return ok('Informasi garansi servis disimpan.');
+  });
+}
+
+/** Mencatat cetak (nota servis / struk) agar cetak ulang terlacak. Dipanggil dari tombol cetak sebelum jendela cetak dibuka. */
+export async function logPrintAction(ticket: string, doc: 'nota_servis' | 'struk_pembayaran', payment: string | null, width: 58 | 80): Promise<number> {
+  const ctx = await requireAction('service.handover');
+  if (!/^[0-9a-f-]{36}$/i.test(ticket) || (payment && !/^[0-9a-f-]{36}$/i.test(payment))) throw new AppError('validation', 'Data cetak tidak valid.');
+  const n = await mutate<number>('svc_log_print', () => ctx.sb.rpc('svc_log_print', { p_ticket: ticket, p_doc: doc, p_payment: payment, p_width: width }));
+  revalidatePath(`/service/${ticket}`);
+  return n;
 }
