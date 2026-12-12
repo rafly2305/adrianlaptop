@@ -78,3 +78,7 @@ File tersebut:
 3. Membuat catatan garansi terverifikasi saat laptop berseri berhasil dijual.
 
 Perubahan berlaku untuk transaksi penjualan laptop berikutnya. Transaksi lama tidak diisi otomatis oleh patch ini karena tanggal mulai garansinya perlu dipastikan dari bukti transaksi terlebih dahulu. Setelah menjalankan patch, lakukan satu transaksi uji pada unit laptop yang masih tersedia, lalu periksa menu **Warranty**.
+
+
+## Revisi Inventory, Pengadaan, dan Role
+Lihat `database/inventori/PETUNJUK-INVENTORI.md` (INV-1, INV-2, INV-3 dijalankan setelah semua skrip di atas).

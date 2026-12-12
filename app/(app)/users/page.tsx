@@ -7,15 +7,19 @@ import { Badge, Empty, Field, PageHeader, one } from '@/components/ui';
 import { ActionForm, SubmitButton } from '@/components/ActionForm';
 import { createUserAction, resetPasswordAction, setUserActiveAction, updateUserAction } from './actions';
 
-type U = { id: string; full_name: string; role: keyof typeof ROLE_LABEL; active: boolean };
+type U = { id: string; full_name: string; role: string; active: boolean };
+type Flag = { user_id: string; old_role: string; new_role: string | null; status: string; note: string | null };
+const roleLabel = (r: string) => (ROLE_LABEL as Record<string, string>)[r] ?? 'Peran lama — perlu penyesuaian';
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requirePage('users.manage');
   const sp = await searchParams;
   const q = safeLike(one(sp.q) ?? '').toLowerCase(), roleF = one(sp.role) ?? '', statusF = one(sp.status) ?? '';
-  const [users] = await Promise.all([
+  const [users, flags] = await Promise.all([
     run<U[]>('pengguna', () => ctx.sb.from('profiles').select('id,full_name,role,active').order('full_name')),
+    run<Flag[]>('penanda peran lama', () => ctx.sb.from('role_migration_flags').select('user_id,old_role,new_role,status,note').neq('status', 'selesai')),
   ]);
+  const flagged = flags.map((f) => ({ ...f, name: users.find((u) => u.id === f.user_id)?.full_name ?? '-', current: users.find((u) => u.id === f.user_id)?.role ?? '' }));
   // Email & terakhir login berasal dari Supabase Auth (hanya server, via service-role).
   const auth = new Map<string, { email: string; last: string | null }>();
   try {
@@ -37,6 +41,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="User Management" sub="Kelola akun dan peran pengguna. Hanya Super Admin." />
 
+      {flagged.length > 0 && (
+        <div className="mb-4 rounded border border-warn/40 bg-warn-soft p-3 text-sm text-warn" role="status">
+          <b>Akun dengan peran lama perlu ditinjau:</b>
+          <ul className="mt-1 list-disc pl-5">{flagged.map((f) => <li key={f.user_id}>{f.name} — dulu <code>{f.old_role}</code>{f.new_role ? `, kini ${roleLabel(f.new_role)} (periksa apakah sesuai tugasnya; ubah ke Admin/PIC bila memverifikasi/menyetujui)` : ', belum punya akses; tetapkan peran pengganti atau nonaktifkan'}.</li>)}</ul>
+        </div>
+      )}
       <details className="card mb-4">
         <summary className="cursor-pointer px-4 py-3 font-semibold">+ Tambah pengguna baru</summary>
         <div className="border-t border-ink-300/40 p-4">
@@ -65,7 +75,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <details key={u.id} className="card">
               <summary className="grid cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm sm:grid-cols-[2fr_1.2fr_1.5fr_auto_1.2fr]">
                 <div><div className="font-medium">{u.full_name}</div><div className="text-xs text-ink-500">{a?.email || '-'}</div></div>
-                <div>{ROLE_LABEL[u.role]}</div>
+                <div>{roleLabel(u.role)}</div>
                 <div className="text-ink-500">{ctx.branch?.name ?? 'Cidodol'}</div>
                 <div><Badge tone={u.active ? 'ok' : 'bad'}>{u.active ? 'Aktif' : 'Nonaktif'}</Badge></div>
                 <div className="text-xs text-ink-500">Login terakhir: {a?.last ? fdatetime(a.last) : 'belum pernah'}</div>

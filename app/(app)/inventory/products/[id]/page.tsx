@@ -16,7 +16,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const ctx = await requirePage('inventory.view');
-  const sb = ctx.sb, write = can(ctx.role, 'inventory.write');
+  const sb = ctx.sb, write = can(ctx.role, 'inventory.manage');
   const p = await run<Row | null>('produk', () => sb.from('products').select('*').eq('id', id).maybeSingle());
   if (!p) notFound();
   const [cats, stock, units] = await Promise.all([

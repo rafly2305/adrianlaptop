@@ -8,18 +8,20 @@ import { Badge, Card, Chip, PageHeader, StatusBadge, TableWrap } from '@/compone
 import { ActionForm, SubmitButton } from '@/components/ActionForm';
 import { PrintButton } from '@/components/PrintButton';
 import { ConfirmSubmit } from '@/components/ConfirmSubmit';
-import { cancelOpnameAction, saveOpnameAction } from '../actions';
+import { can } from '@/lib/permissions';
+import { cancelOpnameAction, confirmOpnameAction, returnOpnameAction, saveOpnameAction } from '../actions';
 
 type It = { id: string; product_id: string; unit_id: string | null; system_qty: number; physical_qty: number | null; reason: string | null; products: { name: string; sku: string } | null; inventory_units: { internal_asset_code: string; serial_number: string | null } | null };
 
 export default async function OpnameDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const ctx = await requirePage('inventory.write');
-  const o = await run<{ id: string; number: string; status: string; note: string | null; created_at: string; confirmed_at: string | null; branches: { name: string } | null } | null>('opname', () => ctx.sb.from('stock_opnames').select('id,number,status,note,created_at,confirmed_at,branches(name)').eq('id', id).maybeSingle());
+  const ctx = await requirePage('inventory.count');
+  const o = await run<{ id: string; number: string; status: string; note: string | null; review_note: string | null; created_at: string; confirmed_at: string | null; branches: { name: string } | null } | null>('opname', () => ctx.sb.from('stock_opnames').select('id,number,status,note,review_note,created_at,confirmed_at,branches(name)').eq('id', id).maybeSingle());
   if (!o) notFound();
   const items = await run<It[]>('item opname', () => ctx.sb.from('stock_opname_items').select('id,product_id,unit_id,system_qty,physical_qty,reason,products(name,sku),inventory_units(internal_asset_code,serial_number)').eq('opname_id', id).limit(3000));
   const draft = o.status === 'draft';
+  const canApprove = can(ctx.role, 'approvals.view');
   const units = items.filter((i) => i.unit_id).sort((a, b) => (a.products?.name ?? '').localeCompare(b.products?.name ?? '') || (a.inventory_units?.internal_asset_code ?? '').localeCompare(b.inventory_units?.internal_asset_code ?? ''));
   const qtys = items.filter((i) => !i.unit_id).sort((a, b) => (a.products?.name ?? '').localeCompare(b.products?.name ?? ''));
   const diff = (i: It) => (i.physical_qty ?? i.system_qty) - i.system_qty;
@@ -60,6 +62,7 @@ export default async function OpnameDetail({ params }: { params: Promise<{ id: s
     <>
       <PageHeader title={`Stok Opname ${o.number}`} sub={<span className="flex items-center gap-2"><StatusBadge map={OPNAME_STATUS} value={o.status} />{o.branches?.name} · dibuat {fdatetime(o.created_at)}{o.confirmed_at ? ` · selesai ${fdatetime(o.confirmed_at)}` : ''}</span>}
         actions={<><PrintButton label="Cetak laporan" /><Link className="btn-ghost no-print" href="/inventory/opname">Kembali</Link></>} />
+      {draft && o.review_note && <p className="mb-3 rounded border border-warn/40 bg-warn-soft p-3 text-sm text-warn">Dikembalikan PIC: {o.review_note}</p>}
       {draft ? (
         <>
           <ActionForm action={saveOpnameAction} className="space-y-3">
@@ -67,12 +70,25 @@ export default async function OpnameDetail({ params }: { params: Promise<{ id: s
             {body}
             <div className="no-print flex flex-wrap gap-2">
               <SubmitButton className="btn-ghost">Simpan hitungan</SubmitButton>
-              <ConfirmSubmit name="intent" value="confirm" confirm="Konfirmasi penyesuaian? Stok sistem akan diubah sesuai hitungan fisik dan tidak dapat dibatalkan.">Konfirmasi penyesuaian stok</ConfirmSubmit>
+              <ConfirmSubmit name="intent" value="submit" confirm="Kirim hitungan ke Admin/PIC untuk diverifikasi? Setiap selisih wajib sudah diberi keterangan. Stok belum berubah sampai PIC menyetujui.">Kirim ke PIC untuk verifikasi</ConfirmSubmit>
             </div>
           </ActionForm>
           <ActionForm action={cancelOpnameAction} className="no-print mt-3"><input type="hidden" name="id" value={o.id} /><SubmitButton className="btn-ghost" confirm="Batalkan stok opname ini? Tidak ada perubahan stok.">Batalkan opname</SubmitButton></ActionForm>
         </>
       ) : body}
+      {o.status === 'submitted' && (canApprove ? (
+        <div className="no-print mt-4 grid gap-3 md:grid-cols-2">
+          <Card title="Setujui penyesuaian">
+            <p className="mb-2 text-sm text-ink-500">Stok sistem akan diubah sesuai selisih di atas dan tercatat di riwayat stok serta audit log. Anda tidak dapat menyetujui hitungan yang Anda input sendiri (kecuali Super Admin).</p>
+            <ActionForm action={confirmOpnameAction}><input type="hidden" name="id" value={o.id} /><SubmitButton confirm="Setujui dan terapkan penyesuaian stok? Tindakan ini tidak dapat dibatalkan.">Verifikasi & setujui</SubmitButton></ActionForm>
+          </Card>
+          <Card title="Kembalikan ke Sales">
+            <ActionForm action={returnOpnameAction} className="space-y-2"><input type="hidden" name="id" value={o.id} />
+              <input className="input" name="note" placeholder="Alasan / bagian yang perlu dihitung ulang" required minLength={3} />
+              <SubmitButton className="btn-ghost">Kembalikan</SubmitButton></ActionForm>
+          </Card>
+        </div>
+      ) : <p className="no-print mt-4 rounded border border-ink-300/60 bg-canvas p-3 text-sm text-ink-500">Hitungan sudah dikirim dan menunggu verifikasi Admin/PIC. Stok belum berubah.</p>)}
     </>
   );
 }

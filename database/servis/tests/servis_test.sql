@@ -117,6 +117,7 @@ select tt.fails(format($q$select public.svc_handover(%L,'Budi')$q$, tt.c('t3')),
 select tt.as_user('kasir');
 select tt.fails(format($q$select public.svc_create_invoice(%L)$q$, tt.c('t3')), 'XXX_dummy') where false;
 insert into ctx select 'inv3', public.svc_create_invoice(tt.c('t3'));
+select public.svc_issue_invoice(tt.c('inv3'));
 select tt.eq((select total from service_invoices where id=tt.c('inv3')), 750000::numeric, 'invoice = estimasi disetujui (350k+400k)');
 select tt.eq(tt.st(tt.c('t3')), 'menunggu_pembayaran', 'menunggu pembayaran');
 select tt.fails(format($q$select public.svc_create_invoice(%L)$q$, tt.c('t3')), 'wrong_status');

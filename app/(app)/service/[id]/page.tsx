@@ -47,6 +47,7 @@ export default async function TicketDetail({ params, searchParams }: { params: P
   for (const d of diagnoses) photosBy[d.id] = await signPhotos(d.photos);
   for (const r of repairs) photosBy[r.id] = await signPhotos(r.photos);
   const receiptPhotos = receipt ? await signPhotos(receipt.photos) : [];
+  const partProducts = tab === 'perbaikan' && f.tech ? await run<{ id: string; name: string; sku: string }[]>('produk spare part', () => sb.from('products').select('id,name,sku').eq('tracking', 'quantity').eq('archived', false).order('name').limit(500)) : [];
   const pending = estimates.some((e) => ['siap_dikirim', 'terkirim'].includes(e.status));
   const technicians = staff.filter((s) => s.role === 'technician') as { id: string; full_name: string }[];
   const claimClosed = ['selesai', 'ditolak', 'dibatalkan'].includes(t.status);
@@ -101,7 +102,7 @@ export default async function TicketDetail({ params, searchParams }: { params: P
       </div>}
       {tab === 'diagnosis' && <DiagnosisPanel t={t} f={f} diagnoses={diagnoses} photosBy={photosBy} />}
       {tab === 'estimasi' && <EstimatePanel t={t} f={f} estimates={estimates} diagnoses={diagnoses} hasReceipt={!!receipt} />}
-      {tab === 'perbaikan' && <RepairPanel t={t} f={f} repairs={repairs} photosBy={photosBy} pending={pending} estimates={estimates} />}
+      {tab === 'perbaikan' && <RepairPanel t={t} f={f} repairs={repairs} photosBy={photosBy} pending={pending} estimates={estimates} partProducts={partProducts} />}
       {tab === 'qc' && <QcPanel t={t} f={f} runs={qcRuns} />}
       {tab === 'tagihan' && showBilling && <BillingPanel t={{ ...t }} f={f} estimates={estimates} invoices={invoices} handover={handover} />}
       {tab === 'riwayat' && <HistoryPanel t={t} f={f} hist={hist} />}

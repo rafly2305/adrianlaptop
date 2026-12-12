@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from './supabase/server';
 import { run } from './db';
 import { AppError } from './errors';
-import { can, type Perm, type Role } from './permissions';
+import { asRole, can, type Perm, type Role } from './permissions';
 
 export type Branch = { id: string; code: string; name: string; city: string | null; is_demo: boolean; active: boolean; data_origin: 'real' | 'demo' };
 /** Aplikasi hanya melayani data operasional nyata (Cidodol). Tipe dipertahankan agar kode lama tetap kompatibel. */
@@ -19,7 +19,7 @@ export const getContext = cache(async () => {
   const { data, error } = await sb.auth.getUser();
   if (error || !data.user) return null;
   const user = data.user;
-  const profile = await run<{ id: string; full_name: string; role: Role; active: boolean } | null>('profil', () =>
+  const profile = await run<{ id: string; full_name: string; role: string; active: boolean } | null>('profil', () =>
     sb.from('profiles').select('id,full_name,role,active').eq('id', user.id).maybeSingle());
 
   // Hanya cabang nyata (bukan demo). Lokasi aktif selalu Cidodol; tidak ada pilihan lain.
@@ -30,7 +30,7 @@ export const getContext = cache(async () => {
   const branches = location ? [location] : [];
   const branchIds = location ? [location.id] : [NONE];
   const scope: Scope = 'real';
-  return { sb, user, profile, role: (profile?.role ?? null) as Role | null, branches, scope, scopeBranches: branches, branch: location, branchIds };
+  return { sb, user, profile, role: asRole(profile?.role) as Role | null, branches, scope, scopeBranches: branches, branch: location, branchIds };
 });
 export type Ctx = NonNullable<Awaited<ReturnType<typeof getContext>>>;
 

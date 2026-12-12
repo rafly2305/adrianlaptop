@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAction, type Ctx } from '@/lib/context';
 import { mutate } from '@/lib/db';
-import { parse, safe, uuid, type ActionState } from '@/lib/action';
+import { jsonField, parse, safe, uuid, type ActionState } from '@/lib/action';
 
 const refresh = (invoice?: string, ticket?: string) => {
   revalidatePath('/cashier'); revalidatePath('/service');
@@ -20,6 +20,36 @@ export async function createInvoiceAction(_p: ActionState, fd: FormData): Promis
     const id = await mutate<string>('svc_create_invoice', () => ctx.sb.rpc('svc_create_invoice', { p_ticket: v.ticket }));
     refresh(id, v.ticket);
     redirect(`/cashier/${id}`);
+  });
+}
+
+const itemSchema = z.array(z.object({
+  kind: z.enum(['jasa', 'sparepart'], { message: 'Jenis rincian tidak valid.' }),
+  description: z.string().trim().min(2, 'Nama rincian minimal 2 karakter.').max(200),
+  qty: z.coerce.number().positive('Jumlah harus lebih dari 0.').max(10000),
+  unit_price: z.coerce.number().min(0, 'Harga tidak boleh negatif.').max(1_000_000_000),
+})).min(1, 'Isi minimal satu baris rincian.').max(60);
+
+/** CS/Kasir mengoreksi rincian DRAF invoice (sebelum terbit). Perubahan dicatat beserta alasan & petugas. */
+export async function updateInvoiceItemsAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('cashier.manage');
+    const v = parse(z.object({ invoice: uuid, ticket: uuid, reason: z.string().trim().min(3, 'Alasan koreksi minimal 3 karakter.').max(300) }), fd);
+    const items = jsonField(fd, 'items', itemSchema);
+    await rpc(ctx, 'svc_update_invoice_items', { p_invoice: v.invoice, p_items: items, p_reason: v.reason });
+    refresh(v.invoice, v.ticket);
+    return { ok: true, message: 'Rincian invoice diperbarui.' };
+  });
+}
+
+/** Menerbitkan invoice: PPN dihitung dari pengaturan saat ini dan disimpan sebagai snapshot. */
+export async function issueInvoiceAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('cashier.manage');
+    const v = parse(z.object({ invoice: uuid, ticket: uuid }), fd);
+    await rpc(ctx, 'svc_issue_invoice', { p_invoice: v.invoice });
+    refresh(v.invoice, v.ticket);
+    return { ok: true, message: 'Invoice diterbitkan. Pelanggan dapat membayar.' };
   });
 }
 

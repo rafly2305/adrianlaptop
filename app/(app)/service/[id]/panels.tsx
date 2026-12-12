@@ -226,7 +226,7 @@ export function EstimatePanel({ t, f, estimates, diagnoses, hasReceipt }: P & { 
 }
 
 // ============ Perbaikan ============
-export function RepairPanel({ t, f, repairs, photosBy, pending, estimates }: P & { repairs: any[]; photosBy: Record<string, any[]>; pending: boolean; estimates: any[] }) {
+export function RepairPanel({ t, f, repairs, photosBy, pending, estimates, partProducts = [] }: P & { repairs: any[]; photosBy: Record<string, any[]>; pending: boolean; estimates: any[]; partProducts?: { id: string; name: string; sku: string }[] }) {
   const approved = estimates.filter((e) => e.status === 'disetujui');
   const waiting = estimates.filter((e) => ['siap_dikirim', 'terkirim'].includes(e.status));
   const canLog = f.tech && t.status === 'sedang_diperbaiki' && !pending;
@@ -248,14 +248,14 @@ export function RepairPanel({ t, f, repairs, photosBy, pending, estimates }: P &
           <Card key={r.id} title={r.action}>
             <p className="mb-2 text-xs text-ink-500">{fdatetime(r.created_at)} · {r.author?.full_name ?? '-'}{r.started_at ? ` · mulai ${fdatetime(r.started_at)}` : ''}{r.finished_at ? ` · selesai ${fdatetime(r.finished_at)}` : ''}</p>
             {r.result && <p className="text-sm"><b>Hasil:</b> {r.result}</p>}{r.obstacles && <p className="text-sm"><b>Kendala:</b> {r.obstacles}</p>}
-            {(r.parts ?? []).length > 0 && <p className="mt-1 text-sm"><b>Spare part:</b> {(r.parts as any[]).map((p) => `${p.part_name} ×${Number(p.qty)}`).join(', ')}</p>}
+            {(r.parts ?? []).length > 0 && <p className="mt-1 text-sm"><b>Spare part:</b> {(r.parts as any[]).map((p) => `${p.part_name} ×${Number(p.qty)}${p.stock_status === 'pending' ? ' (stok menunggu konfirmasi PIC)' : p.stock_status === 'confirmed' ? ' (stok dikurangi)' : p.stock_status === 'cancelled' ? ' (stok dibatalkan)' : ''}`).join(', ')}</p>}
             <PhotoStrip photos={photosBy[r.id] ?? []} /></Card>))}
       </div>
       <div className="space-y-4">
         {canLog && <Card title="Catat perbaikan"><ActionForm action={logRepairAction} className="space-y-3" resetOnSuccess><Hid id={t.id} />
           <Field label="Tindakan perbaikan"><textarea className="input" name="action" rows={2} required minLength={3} /></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="Waktu mulai"><input className="input" type="datetime-local" name="started_at" /></Field><Field label="Waktu selesai"><input className="input" type="datetime-local" name="finished_at" /></Field></div>
-          <div><p className="label">Spare part digunakan</p><RowsEditor name="parts" addLabel="Tambah spare part" columns={[{ key: 'part_name', label: 'Nama komponen', grow: true }, { key: 'qty', label: 'Jumlah', type: 'number', step: '1', min: '1' }, { key: 'note', label: 'Catatan' }]} initial={[{ part_name: '', qty: '1', note: '' }]} /></div>
+          <div><p className="label">Spare part digunakan</p><RowsEditor name="parts" addLabel="Tambah spare part" columns={[{ key: 'product_id', label: 'Produk stok (opsional)', type: 'select' as const, options: [{ value: '', label: '— Tanpa stok / teks bebas —' }, ...partProducts.map((p) => ({ value: p.id, label: `${p.name} [${p.sku}]` }))] }, { key: 'part_name', label: 'Nama komponen', grow: true }, { key: 'qty', label: 'Jumlah', type: 'number', step: '1', min: '1' }, { key: 'note', label: 'Catatan' }]} initial={[{ product_id: '', part_name: '', qty: '1', note: '' }]} /></div>
           <Field label="Hasil pekerjaan"><input className="input" name="result" /></Field><Field label="Kendala"><input className="input" name="obstacles" /></Field>
           <Field label="Foto (maks. 4, total 4 MB)"><input className="input" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple /></Field>
           <SubmitButton>Simpan catatan perbaikan</SubmitButton></ActionForm></Card>}
@@ -312,7 +312,7 @@ export function BillingPanel({ t, f, estimates, invoices, handover, receiptNo }:
         {f.cashier && t.status === 'siap_diambil' && total > 0 && !inv && (blocked
           ? <p className="mt-3 text-sm text-warn">Estimasi CS belum divalidasi teknisi.</p>
           : <ActionForm action={createInvoiceAction} className="mt-3"><input type="hidden" name="ticket" value={t.id} /><SubmitButton>Buat tagihan</SubmitButton></ActionForm>)}
-        {inv && inv.status !== 'dibayar' && inv.status !== 'dibatalkan' && f.cashier && <Link className="btn-primary mt-3 inline-block" href={`/cashier/${inv.id}`}>Proses pembayaran</Link>}
+        {inv && inv.status !== 'dibayar' && inv.status !== 'dibatalkan' && f.cashier && <Link className="btn-primary mt-3 inline-block" href={`/cashier/${inv.id}`}>{inv.status === 'belum_dibayar' && !inv.issued_at ? 'Periksa & terbitkan invoice' : 'Proses pembayaran'}</Link>}
       </Card>
       <Card title="Pembayaran & struk">
         {pays.length === 0 ? <Note>Belum ada pembayaran.</Note> : <ul className="space-y-2 text-sm">{pays.map((p: any) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-ink-300/60 p-2">

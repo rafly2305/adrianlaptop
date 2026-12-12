@@ -50,6 +50,7 @@ select public.svc_submit_qc(tt.c4('a'), '[{"key":"power_on","label":"Menyala","r
 -- Skenario 9/15: CS membuat tagihan & memproses tunai dengan kembalian; belum lunas -> belum bisa diserahkan
 select tt.as_user('cs');
 insert into ctx4 select 'inv', public.svc_create_invoice(tt.c4('a'));
+select public.svc_issue_invoice(tt.c4('inv'));
 select tt.eq((select total from service_invoices where id=tt.c4('inv')), 500000::numeric, 'tagihan = estimasi terakhir yang disetujui');
 select tt.fails(format($q$select public.svc_handover(%L,'Budi')$q$, tt.c4('a')), 'unpaid_invoice');
 select tt.fails(format($q$select public.svc_record_payment(%L, 200000, 'Tunai', null, 150000)$q$, tt.c4('inv')), 'insufficient_tendered');

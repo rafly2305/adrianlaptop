@@ -8,7 +8,7 @@ import { logActivity } from '@/lib/activity';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { parse, safe, uuid, type ActionState } from '@/lib/action';
 
-const ROLE = z.enum(['super_admin', 'branch_admin', 'inventory_staff', 'sales', 'service_staff', 'technician', 'finance', 'hr']);
+const ROLE = z.enum(['super_admin', 'branch_admin', 'sales', 'service_staff', 'technician', 'finance']);
 const ok = (message: string): ActionState => ({ ok: true, message });
 
 export async function createUserAction(_p: ActionState, fd: FormData): Promise<ActionState> {

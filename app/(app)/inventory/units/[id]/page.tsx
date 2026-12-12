@@ -26,7 +26,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
     run<Row[]>('garansi unit', () => sb.from('warranties').select('kind,start_date,end_date,verified,voided').eq('unit_id', id).order('end_date', { ascending: false })),
     run<Row[]>('inspeksi', () => sb.from('unit_inspections').select('id,checked_at,checklist,notes,profiles(full_name)').eq('unit_id', id).order('created_at', { ascending: false })),
   ]);
-  const write = can(ctx.role, 'inventory.write');
+  const write = can(ctx.role, 'inventory.manage');
   const p = unit.products as Row;
   const spec = [p.processor, p.ram_gb ? `${p.ram_gb} GB RAM` : null, p.storage, p.touchscreen === true ? 'Layar sentuh' : null].filter(Boolean).join(' · ');
   const frozen = unit.status === 'sold' || unit.status === 'in_transit';

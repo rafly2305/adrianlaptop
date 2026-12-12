@@ -23,10 +23,6 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   if (span > 92) from = addDays(to, -91);
   const sb = ctx.sb, ids = ctx.branchIds, scope = ctx.scope;
 
-  if (ctx.role === 'hr') {
-    return (<><PageHeader title="Dashboard" /><Empty title={`Selamat datang, ${ctx.profile!.full_name}`} hint="Peran HR belum memiliki modul operasional. Hubungi Super Admin bila memerlukan akses tambahan." /></>);
-  }
-
   const canOps = can(ctx.role, 'inventory.view');
   const [products, stock, sales, items, tickets, moves, audits] = await Promise.all([
     canOps ? run<{ id: string; name: string; tracking: string; min_stock: number | null; archived: boolean }[]>('dash produk', () => sb.from('products').select('id,name,tracking,min_stock,archived').eq('archived', false).limit(2000)) : [],

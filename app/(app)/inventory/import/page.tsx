@@ -5,7 +5,7 @@ import { ActionForm, SubmitButton } from '@/components/ActionForm';
 import { importCsvAction } from '../actions';
 
 export default async function ImportPage() {
-  await requirePage('inventory.write');
+  await requirePage('inventory.manage');
   return (
     <>
       <PageHeader title="Impor CSV" actions={<Link href="/inventory" className="btn-ghost">Kembali</Link>} />

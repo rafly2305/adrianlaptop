@@ -32,7 +32,7 @@ export default async function Monitoring({ searchParams }: { searchParams: Promi
   const to = isYmd(sp.to) ? sp.to : ymdWIB();
   const from = isYmd(sp.from) ? sp.from : addDays(to, -29);
   const page = pageNum(sp.page);
-  const write = can(ctx.role, 'inventory.write');
+  const write = can(ctx.role, 'inventory.manage');
   const filtered = !!q || !!cat;
 
   // ---- Data stok (dipakai kartu ringkasan di semua tab) ----

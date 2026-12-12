@@ -39,7 +39,7 @@ export const EST_VALIDATION: Record<string, [string, Tone]> = {
   tidak_sesuai: ['Tidak Sesuai (perlu revisi)', 'bad'], direvisi: ['Sudah Direvisi', 'mute'],
 };
 export const INVOICE_STATUS: Record<string, [string, Tone]> = {
-  belum_dibayar: ['Belum Dibayar', 'bad'], sebagian: ['Sebagian Dibayar', 'warn'], dibayar: ['Dibayar', 'ok'], dibatalkan: ['Dibatalkan', 'mute'],
+  belum_dibayar: ['Belum Dibayar', 'bad'], menunggu_pembayaran: ['Menunggu Pembayaran', 'warn'], sebagian: ['Sebagian Dibayar', 'warn'], dibayar: ['Lunas', 'ok'], dibatalkan: ['Dibatalkan', 'mute'],
 };
 export const QC_RESULT: Record<string, [string, Tone]> = { lulus: ['Lulus', 'ok'], tidak_lulus: ['Tidak Lulus', 'bad'], tidak_diuji: ['Tidak Diuji', 'mute'] };
 export const QC_ITEMS: { key: string; label: string }[] = [
@@ -61,4 +61,15 @@ export const MOVEMENT: Record<string, string> = {
 export const TICKET_CATEGORIES = ['Tidak menyala', 'Layar bermasalah', 'Baterai / charger', 'Keyboard / touchpad', 'Performa lambat', 'Software / OS', 'Kerusakan fisik', 'Lainnya'];
 
 export const ISSUE_REASONS: Record<string, string> = { rusak: 'Barang rusak', internal: 'Kebutuhan internal', hilang: 'Barang hilang', lainnya: 'Pengeluaran lainnya' };
-export const OPNAME_STATUS: Record<string, [string, Tone]> = { draft: ['Berjalan', 'warn'], confirmed: ['Selesai', 'ok'], cancelled: ['Dibatalkan', 'bad'] };
+/** Alasan yang boleh diajukan lewat alur persetujuan (penjualan = POS, servis = konfirmasi spare part, transfer = alur transfer). */
+export const STOCKOUT_REASONS: Record<string, string> = { rusak: 'Barang rusak', hilang: 'Barang hilang', internal: 'Kebutuhan internal' };
+export const STOCKOUT_STATUS: Record<string, [string, Tone]> = { submitted: ['Menunggu PIC', 'warn'], approved: ['Disetujui', 'ok'], rejected: ['Ditolak', 'bad'], cancelled: ['Dibatalkan', 'mute'] };
+export const PROC_STATUS: Record<string, [string, Tone]> = {
+  need_reported: ['Kebutuhan dilaporkan', 'mute'], submitted: ['Menunggu persetujuan', 'warn'], approved: ['Disetujui', 'info'], rejected: ['Ditolak', 'bad'],
+  ordered: ['Dipesan ke supplier', 'info'], shipped: ['Dikirim supplier', 'info'], arrived: ['Barang tiba', 'warn'],
+  partially_received: ['Diterima sebagian', 'warn'], completed: ['Selesai', 'ok'], closed_short: ['Ditutup (kurang)', 'mute'], cancelled: ['Dibatalkan', 'bad'],
+};
+export const RECEIPT_STATUS: Record<string, [string, Tone]> = { draft: ['Diperiksa Sales', 'mute'], submitted: ['Menunggu verifikasi PIC', 'warn'], verified: ['Terverifikasi', 'ok'] };
+export const DISCREPANCY: Record<string, string> = { rusak: 'Rusak', tidak_sesuai: 'Tidak sesuai pesanan', spesifikasi_beda: 'Spesifikasi berbeda', tidak_lengkap: 'Tidak lengkap', lainnya: 'Lainnya' };
+export const PART_STOCK_STATUS: Record<string, [string, Tone]> = { none: ['Tanpa stok', 'mute'], pending: ['Menunggu konfirmasi', 'warn'], confirmed: ['Stok dikurangi', 'ok'], cancelled: ['Dibatalkan', 'bad'] };
+export const OPNAME_STATUS: Record<string, [string, Tone]> = { draft: ['Dihitung Sales', 'warn'], submitted: ['Menunggu verifikasi PIC', 'info'], confirmed: ['Selesai', 'ok'], cancelled: ['Dibatalkan', 'bad'] };

@@ -6,6 +6,7 @@ import { mutate } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { parse, safe, type ActionState } from '@/lib/action';
 import { uploadProductImage } from '@/lib/product-image';
+import { taxConfigError } from '@/lib/tax';
 
 const ok = (message: string): ActionState => ({ ok: true, message });
 
@@ -61,5 +62,30 @@ export async function saveBanksAction(_p: ActionState, fd: FormData): Promise<Ac
     }
     await saveRows(ctx, [{ key: 'bank_accounts', value: list }]);
     return ok(list.length ? 'Rekening tujuan transfer disimpan.' : 'Semua rekening dihapus. Transfer Bank tidak dapat dipakai di POS sampai rekening diisi.');
+  });
+}
+
+/** Pengaturan PPN servis. Hanya Super Admin (permission settings.manage + RLS app_settings). Tidak mengubah invoice yang sudah terbit (snapshot). */
+export async function saveTaxAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return safe(async () => {
+    const ctx = await requireAction('settings.manage');
+    const v = parse(z.object({
+      ppn_rate: z.coerce.number().min(0, 'Tarif PPN tidak boleh negatif.').max(100, 'Tarif PPN maksimal 100%.'),
+      ppn_method: z.enum(['normal', 'dpp_nilai_lain'], { message: 'Metode perhitungan tidak valid.' }),
+      ppn_dpp_numerator: z.coerce.number().int('Pembilang harus bilangan bulat.').min(1).max(1000),
+      ppn_dpp_denominator: z.coerce.number().int('Penyebut harus bilangan bulat.').min(1).max(1000),
+      company_npwp: z.string().trim().max(40).optional(),
+      ppn_enabled: z.string().optional(), company_pkp: z.string().optional(),
+    }), fd);
+    const enabled = v.ppn_enabled === 'on', pkp = v.company_pkp === 'on';
+    const bad = taxConfigError({ enabled, pkp, rate: v.ppn_rate, method: v.ppn_method, num: v.ppn_dpp_numerator, den: v.ppn_dpp_denominator });
+    if (bad) throw new AppError('validation', bad);
+    if (enabled && !pkp) throw new AppError('validation', 'PPN tidak dapat diaktifkan sebelum perusahaan ditandai PKP. Centang “Perusahaan sudah PKP” bila memang sudah dikukuhkan.');
+    await saveRows(ctx, [
+      { key: 'ppn_enabled', value: enabled }, { key: 'company_pkp', value: pkp }, { key: 'ppn_rate', value: v.ppn_rate }, { key: 'ppn_method', value: v.ppn_method },
+      { key: 'ppn_dpp_numerator', value: v.ppn_dpp_numerator }, { key: 'ppn_dpp_denominator', value: v.ppn_dpp_denominator }, { key: 'company_npwp', value: v.company_npwp ?? '' },
+    ]);
+    revalidatePath('/cashier');
+    return ok(enabled ? 'Pengaturan PPN disimpan. Berlaku untuk invoice yang diterbitkan setelah ini.' : 'Pengaturan disimpan. PPN nonaktif: invoice baru tidak dikenakan PPN.');
   });
 }

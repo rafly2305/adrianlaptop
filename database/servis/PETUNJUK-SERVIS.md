@@ -71,3 +71,22 @@ select proname from pg_proc where proname in ('svc_cs_create_estimate','svc_vali
 - Kolom diskon pada invoice sudah ada dan tercetak bila > 0, tetapi belum ada layar untuk mengisinya (tagihan selalu mengikuti estimasi yang disetujui).
 - Printer thermal diuji sebatas tata letak CSS 58/80 mm; cek hasil cetak di printer toko Anda dan atur "margin: none / skala 100%" di dialog cetak bila perlu.
 - Estimasi CS yang sudah disetujui pelanggan tidak bisa diturunkan nominalnya oleh teknisi; selisih biaya tambahan lewat estimasi tambahan.
+
+
+---
+
+## SERVIS-5 — Revisi Tagihan & Pembayaran (PPN, draf invoice, cetak)
+
+**Urutan:** jalankan `SERVIS-5_revisi-tagihan-ppn.sql` SESUDAH SERVIS-1..4 (satu kali eksekusi di SQL Editor). Aman dijalankan ulang; tidak ada data yang dihapus.
+
+> **JANGAN menjalankan ulang `SERVIS-3_fungsi.sql` sesudah SERVIS-4/5.** File itu membuat ulang fungsi versi lama (termasuk `svc_record_payment` 4 argumen) dan menimpa fungsi baru. Bila terlanjur, jalankan SERVIS-4 lalu SERVIS-5 lagi.
+
+**Bila tombol "Konfirmasi Pembayaran" menampilkan "Terjadi kesalahan pada server":** jalankan `CEK-DATABASE-SERVIS.sql` (hanya membaca). Baris yang bukan `OK` menunjukkan migration mana yang belum diterapkan. Pesan di aplikasi sekarang juga menampilkan kode singkat (mis. `PGRST202` = fungsi tidak ditemukan di database) dan log Vercel mencatat kode + pesan teknis.
+
+**Alur baru:** Teknisi selesai & QC lulus → CS/Kasir *Buat invoice* (draf) → periksa/koreksi rincian (alasan wajib, tercatat) → *Terbitkan invoice* (PPN dihitung & di-snapshot, status Menunggu Pembayaran) → bayar tunai/QRIS/transfer (penuh atau DP) → struk per pembayaran → serah terima saat lunas.
+
+**PPN:** Super Admin → Pengaturan → "PPN invoice servis". Dipungut hanya bila *PPN aktif* **dan** *perusahaan PKP*. Metode: DPP nilai lain (subtotal × 11/12, tarif 12% → efektif 11%) atau normal. Invoice yang sudah terbit tidak berubah bila pengaturan diganti. Invoice ini dokumen internal, bukan faktur pajak.
+
+**Catatan QRIS/Transfer:** aplikasi tidak terhubung ke payment gateway/bank. Pembayaran non-tunai hanya tercatat bila petugas mengisi nomor referensi **dan** mencentang konfirmasi dana sudah masuk; memilih metode saja tidak pernah membuat pembayaran berhasil.
+
+**Tes:** `tests/servis_test.sql` → `tests/servis4_test.sql` → `tests/servis5_test.sql` (berurutan, DB uji yang sama).

@@ -5,7 +5,7 @@ import { requirePage } from '@/lib/context';
 import { run } from '@/lib/db';
 import { Card, Field, PageHeader } from '@/components/ui';
 import { ActionForm, SubmitButton } from '@/components/ActionForm';
-import { saveBanksAction, saveQrisAction, saveSettingsAction } from './actions';
+import { saveBanksAction, saveQrisAction, saveSettingsAction, saveTaxAction } from './actions';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -34,6 +34,20 @@ export default async function SettingsPage() {
             <Field label="Batas diskon untuk Kasir (%)" hint="0 = hanya Admin yang boleh memberi diskon."><input className="input" type="number" step="0.01" min={0} max={100} name="max_discount_percent" defaultValue={st.max_discount_percent ?? 0} /></Field>
             <Field label="Masa garansi toko default (bulan)" hint="Kosong = belum ditetapkan; garansi tidak dibuat otomatis dan ditampilkan “belum diverifikasi”."><input className="input" type="number" min={0} max={120} name="store_warranty_months" defaultValue={st.store_warranty_months ?? ''} /></Field>
             <div className="self-end"><SubmitButton>Simpan pengaturan</SubmitButton></div>
+          </ActionForm>
+        </Card>
+
+        <Card title="PPN invoice servis" className="lg:col-span-2">
+          <p className="mb-3 text-sm text-ink-500">Berlaku hanya untuk invoice servis (Customer Service/Kasir). PPN dipungut bila saklar aktif <b>dan</b> perusahaan berstatus PKP. Tarif dan dasar pengenaan disimpan pada setiap invoice saat diterbitkan, sehingga perubahan di sini tidak mengubah invoice lama. Invoice ini dokumen internal; faktur pajak resmi tidak dibuat oleh aplikasi.</p>
+          <ActionForm action={saveTaxAction} className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="company_pkp" defaultChecked={st.company_pkp === true} /> Perusahaan sudah PKP (Pengusaha Kena Pajak)</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ppn_enabled" defaultChecked={st.ppn_enabled === true} /> Aktifkan PPN pada invoice servis</label>
+            <Field label="Tarif PPN (%)" hint="Tarif umum saat ini 12%."><input className="input" type="number" step="0.01" min={0} max={100} name="ppn_rate" defaultValue={st.ppn_rate ?? 12} required /></Field>
+            <Field label="Metode perhitungan" hint="DPP nilai lain: DPP = subtotal × pembilang/penyebut (11/12), sehingga tarif efektif 12% × 11/12 = 11%. Normal: DPP = subtotal."><select className="input" name="ppn_method" defaultValue={st.ppn_method ?? 'dpp_nilai_lain'}><option value="dpp_nilai_lain">DPP nilai lain (11/12 × tarif)</option><option value="normal">Normal (DPP = subtotal)</option></select></Field>
+            <Field label="Pembilang DPP"><input className="input" type="number" min={1} step={1} name="ppn_dpp_numerator" defaultValue={st.ppn_dpp_numerator ?? 11} required /></Field>
+            <Field label="Penyebut DPP"><input className="input" type="number" min={1} step={1} name="ppn_dpp_denominator" defaultValue={st.ppn_dpp_denominator ?? 12} required /></Field>
+            <Field label="NPWP perusahaan (opsional, untuk catatan internal)" className="sm:col-span-2"><input className="input" name="company_npwp" defaultValue={st.company_npwp ?? ''} maxLength={40} /></Field>
+            <div className="sm:col-span-2"><SubmitButton>Simpan pengaturan PPN</SubmitButton></div>
           </ActionForm>
         </Card>
 

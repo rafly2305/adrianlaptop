@@ -1,0 +1,17 @@
+-- CEK-DATABASE-SERVIS.sql — HANYA MEMBACA (tidak mengubah apa pun). Jalankan di Supabase → SQL Editor.
+-- Menjawab: apakah database Anda sudah sesuai dengan kode aplikasi? Semua baris "hasil" harus bernilai OK.
+-- Penyebab paling umum pesan "Terjadi kesalahan pada server" pada Konfirmasi Pembayaran adalah baris yang bernilai TIDAK ADA / SALAH.
+select 'fungsi svc_record_payment (7 argumen)' as periksa,
+  case when exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'svc_record_payment' and p.pronargs = 7) then 'OK' else 'TIDAK ADA -> jalankan SERVIS-4 lalu SERVIS-5' end as hasil
+union all select 'fungsi svc_record_payment versi lama (4 argumen)',
+  case when exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'svc_record_payment' and p.pronargs = 4) then 'ADA (sisa SERVIS-3 dijalankan ulang) -> jalankan SERVIS-4 lalu SERVIS-5' else 'OK' end
+union all select 'fungsi svc_issue_invoice (SERVIS-5)', case when exists (select 1 from pg_proc where proname = 'svc_issue_invoice') then 'OK' else 'TIDAK ADA -> jalankan SERVIS-5' end
+union all select 'fungsi svc_update_invoice_items (SERVIS-5)', case when exists (select 1 from pg_proc where proname = 'svc_update_invoice_items') then 'OK' else 'TIDAK ADA -> jalankan SERVIS-5' end
+union all select 'kolom service_payments.request_id (SERVIS-4)', case when exists (select 1 from information_schema.columns where table_schema='public' and table_name='service_payments' and column_name='request_id') then 'OK' else 'TIDAK ADA -> jalankan SERVIS-4' end
+union all select 'kolom service_payments.receipt_no (SERVIS-4)', case when exists (select 1 from information_schema.columns where table_schema='public' and table_name='service_payments' and column_name='receipt_no') then 'OK' else 'TIDAK ADA -> jalankan SERVIS-4' end
+union all select 'kolom service_invoices.tax_amount (SERVIS-5)', case when exists (select 1 from information_schema.columns where table_schema='public' and table_name='service_invoices' and column_name='tax_amount') then 'OK' else 'TIDAK ADA -> jalankan SERVIS-5' end
+union all select 'status invoice mengizinkan menunggu_pembayaran', case when exists (select 1 from pg_constraint where conrelid = 'public.service_invoices'::regclass and contype='c' and pg_get_constraintdef(oid) ilike '%menunggu_pembayaran%') then 'OK' else 'SALAH -> jalankan SERVIS-5' end
+union all select 'tabel service_invoice_changes (SERVIS-5)', case when to_regclass('public.service_invoice_changes') is not null then 'OK' else 'TIDAK ADA -> jalankan SERVIS-5' end
+union all select 'hak EXECUTE authenticated pada svc_record_payment', case when exists (select 1 from pg_proc p where p.proname='svc_record_payment' and p.pronargs=7 and has_function_privilege('authenticated', p.oid, 'execute')) then 'OK' else 'TIDAK -> jalankan SERVIS-5 (bagian J)' end
+union all select 'metode pembayaran terdaftar (app_settings.payment_methods)', coalesce((select value::text from public.app_settings where key = 'payment_methods'), 'belum diatur (memakai bawaan Tunai/QRIS/Transfer Bank/Kartu Debit)')
+union all select 'PPN aktif / PKP / tarif / metode', coalesce((select string_agg(key || '=' || value::text, ', ' order by key) from public.app_settings where key in ('ppn_enabled','company_pkp','ppn_rate','ppn_method')), 'belum ada (jalankan SERVIS-5)');

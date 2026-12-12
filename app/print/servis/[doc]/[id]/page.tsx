@@ -5,16 +5,17 @@ import { requirePage } from '@/lib/context';
 import { run } from '@/lib/db';
 import { fdate, fdatetime, rupiah } from '@/lib/format';
 import { ServicePrintButton } from '@/components/ServicePrintButton';
+import { taxLabel } from '@/lib/tax';
 
 type Row = Record<string, any>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const CHECK: Record<string, string> = { normal: 'Normal', lecet: 'Lecet', rusak: 'Rusak', belum_diperiksa: '-', '': '-' };
 
-/** Nota servis (/print/servis/nota/<tiket>) dan struk pembayaran (/print/servis/struk/<pembayaran>), thermal 58/80 mm. */
+/** Nota servis (/print/servis/nota/<tiket>), invoice (/print/servis/invoice/<invoice>) dan struk pembayaran (/print/servis/struk/<pembayaran>), thermal 58/80 mm. */
 export default async function ServicePrint({ params, searchParams }: { params: Promise<{ doc: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { doc, id } = await params;
-  if (!['nota', 'struk'].includes(doc) || !UUID.test(id)) notFound();
+  if (!['nota', 'struk', 'invoice'].includes(doc) || !UUID.test(id)) notFound();
   const ctx = await requirePage('service.handover');
   const sp = await searchParams;
   const sb = ctx.sb;
@@ -22,6 +23,11 @@ export default async function ServicePrint({ params, searchParams }: { params: P
   const fs = w === 58 ? 10 : 11.5;
 
   let ticketId = id; let pay: Row | null = null; let inv: Row | null = null;
+  if (doc === 'invoice') {
+    inv = await run<Row | null>('invoice', () => sb.from('service_invoices').select('*, issuer:profiles!issued_by(full_name)').eq('id', id).maybeSingle());
+    if (!inv || inv.status === 'dibatalkan' || !inv.issued_at) notFound();   // draf belum boleh dicetak sebagai invoice
+    ticketId = inv.ticket_id;
+  }
   if (doc === 'struk') {
     pay = await run<Row | null>('pembayaran', () => sb.from('service_payments').select('*, profiles!received_by(full_name)').eq('id', id).maybeSingle());
     if (!pay) notFound();
@@ -33,7 +39,7 @@ export default async function ServicePrint({ params, searchParams }: { params: P
   if (!t) notFound();
   const [settings, logs] = await Promise.all([
     run<{ key: string; value: unknown }[]>('pengaturan', () => sb.from('app_settings').select('key,value').in('key', ['company_name', 'company_address', 'company_phone', 'receipt_footer'])),
-    run<Row[]>('log cetak', () => sb.from('service_print_logs').select('id').eq('ticket_id', ticketId).eq('doc_type', doc === 'nota' ? 'nota_servis' : 'struk_pembayaran')),
+    run<Row[]>('log cetak', () => sb.from('service_print_logs').select('id').eq('ticket_id', ticketId).eq('doc_type', doc === 'nota' ? 'nota_servis' : doc === 'invoice' ? 'invoice_servis' : 'struk_pembayaran')),
   ]);
   const st = (k: string, d = '') => String(settings.find((x) => x.key === k)?.value ?? d);
   const company = st('company_name', 'Adrian Laptop Store'), address = st('company_address'), phone = st('company_phone'), footer = st('receipt_footer', 'Terima kasih');
@@ -56,7 +62,7 @@ export default async function ServicePrint({ params, searchParams }: { params: P
       <Link className="btn-ghost" href={doc === 'nota' ? `/service/${ticketId}` : `/cashier/${inv!.id}`}>← Kembali</Link>
       <Link className={w === 58 ? 'btn-primary' : 'btn-ghost'} href={`/print/servis/${doc}/${id}?w=58`}>Kertas 58 mm</Link>
       <Link className={w === 80 ? 'btn-primary' : 'btn-ghost'} href={`/print/servis/${doc}/${id}?w=80`}>Kertas 80 mm</Link>
-      <ServicePrintButton ticket={ticketId} doc={doc === 'nota' ? 'nota_servis' : 'struk_pembayaran'} payment={pay?.id ?? null} width={w} reprint={logs.length > 0} />
+      <ServicePrintButton ticket={ticketId} doc={doc === 'nota' ? 'nota_servis' : doc === 'invoice' ? 'invoice_servis' : 'struk_pembayaran'} payment={pay?.id ?? null} width={w} reprint={logs.length > 0} />
       <span style={{ fontSize: 12, color: '#5b6677' }}>Pratinjau di bawah sama dengan hasil cetak. {logs.length > 0 ? `Sudah dicetak ${logs.length}x; mencetak lagi hanya menyalin dokumen yang sama.` : ''}</span>
     </div>
   );
@@ -119,7 +125,53 @@ export default async function ServicePrint({ params, searchParams }: { params: P
   const remaining = Number(inv!.total) - paidTotal;
   const lunas = inv!.status === 'dibayar';
   const jasa = items.filter((i) => i.kind === 'jasa'), part = items.filter((i) => i.kind !== 'jasa');
+  const sumOf = (a: Row[]) => a.reduce((n, i) => n + Number(i.subtotal), 0);
+  const Breakdown = (
+    <>
+      {jasa.length > 0 && <div className="r"><span>Subtotal jasa</span><span>{rupiah(sumOf(jasa))}</span></div>}
+      {part.length > 0 && <div className="r"><span>Subtotal spare part</span><span>{rupiah(sumOf(part))}</span></div>}
+      <div className="r"><span>Subtotal sebelum pajak</span><span>{rupiah(subtotal)}</span></div>
+      {Number(inv!.discount) > 0 && <div className="r"><span>Diskon</span><span>-{rupiah(inv!.discount)}</span></div>}
+      {inv!.tax_applied && <><div className="r s"><span>DPP</span><span>{rupiah(inv!.tax_base)}</span></div>
+        <div className="r"><span>{taxLabel(Number(inv!.tax_rate), inv!.tax_method, inv!.tax_dpp_numerator, inv!.tax_dpp_denominator)}</span><span>{rupiah(inv!.tax_amount)}</span></div></>}
+      <div className="r" style={{ fontWeight: 700, fontSize: fs + 2 }}><span>TOTAL TAGIHAN</span><span>{rupiah(inv!.total)}</span></div>
+    </>
+  );
   const Line = ({ i }: { i: Row }) => <div style={{ marginBottom: 2 }}><div>{i.description}</div><div className="r"><span>{Number(i.qty)} x {rupiah(i.unit_price)}</span><span>{rupiah(i.subtotal)}</span></div></div>;
+  if (doc === 'invoice') {
+    const pays = await run<Row[]>('riwayat pembayaran', () => sb.from('service_payments').select('amount,method,paid_at,status,receipt_no').eq('invoice_id', inv!.id).order('paid_at'));
+    const act = pays.filter((p) => p.status === 'aktif');
+    return (
+      <div style={{ background: '#e9edf1', minHeight: '100vh' }}>
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        {toolbar}
+        <div className="paper">
+          {Head}
+          <div className="t">INVOICE TAGIHAN SERVIS</div>
+          {logs.length > 0 && <div className="c s">*** SALINAN / CETAK ULANG ***</div>}
+          <div className="r"><span>No. Invoice</span><span>{inv!.invoice_no}</span></div>
+          <div className="r"><span>No. Tiket</span><span>{t.ticket_no}</span></div>
+          <div className="r"><span>Tanggal</span><span>{fdatetime(inv!.issued_at)}</span></div>
+          <div className="r"><span>Pelanggan</span><span>{t.customers?.name ?? '-'}</span></div>
+          <div className="r"><span>Laptop</span><span>{device || '-'}</span></div>
+          <div className="r"><span>Petugas</span><span>{inv!.issuer?.full_name ?? '-'}</span></div>
+          <hr />
+          {jasa.length > 0 && <><b>Jasa perbaikan</b>{jasa.map((i) => <Line key={i.id} i={i} />)}</>}
+          {part.length > 0 && <><b>Komponen / sparepart</b>{part.map((i) => <Line key={i.id} i={i} />)}</>}
+          <hr />
+          {Breakdown}
+          <hr />
+          <div className="r"><span>Sudah dibayar</span><span>{rupiah(paidTotal)}</span></div>
+          <div className="r" style={{ fontWeight: 700 }}><span>Sisa tagihan</span><span>{rupiah(remaining)}</span></div>
+          <div className="r" style={{ fontWeight: 700 }}><span>Status</span><span>{lunas ? 'LUNAS' : paidTotal > 0 ? 'SEBAGIAN DIBAYAR' : 'MENUNGGU PEMBAYARAN'}</span></div>
+          {act.length > 0 && <><hr /><b>Riwayat pembayaran</b>{act.map((p, n) => <div key={n} className="r s"><span>{fdatetime(p.paid_at)} {p.method}</span><span>{rupiah(p.amount)}</span></div>)}</>}
+          <hr /><div className="s">Dokumen ini adalah invoice/tagihan internal dan bukan faktur pajak.</div>
+          <div className="c">{footer}</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ background: '#e9edf1', minHeight: '100vh' }}>
       <style dangerouslySetInnerHTML={{ __html: css }} />
@@ -139,9 +191,7 @@ export default async function ServicePrint({ params, searchParams }: { params: P
         {jasa.length > 0 && <><b>Jasa perbaikan</b>{jasa.map((i) => <Line key={i.id} i={i} />)}</>}
         {part.length > 0 && <><b>Komponen / sparepart</b>{part.map((i) => <Line key={i.id} i={i} />)}</>}
         <hr />
-        <div className="r"><span>Subtotal</span><span>{rupiah(subtotal)}</span></div>
-        {Number(inv!.discount) > 0 && <div className="r"><span>Diskon</span><span>-{rupiah(inv!.discount)}</span></div>}
-        <div className="r" style={{ fontWeight: 700, fontSize: fs + 2 }}><span>TOTAL TAGIHAN</span><span>{rupiah(inv!.total)}</span></div>
+        {Breakdown}
         <hr />
         <div className="r"><span>Metode</span><span>{pay!.method}</span></div>
         {pay!.reference && <div className="r"><span>Ref.</span><span>{pay!.reference}</span></div>}
@@ -150,7 +200,7 @@ export default async function ServicePrint({ params, searchParams }: { params: P
           <div className="r"><span>Kembalian</span><span>{rupiah(pay!.change_amount ?? 0)}</span></div></>}
         {!lunas && <><div className="r"><span>Total dibayar</span><span>{rupiah(paidTotal)}</span></div><div className="r" style={{ fontWeight: 700 }}><span>Sisa tagihan</span><span>{rupiah(remaining)}</span></div></>}
         <div className="r" style={{ fontWeight: 700 }}><span>Status</span><span>{lunas ? 'LUNAS' : 'BELUM LUNAS'}</span></div>
-        <div className="r"><span>Petugas CS</span><span>{pay!.profiles?.full_name ?? '-'}</span></div>
+        <div className="r"><span>Petugas</span><span>{pay!.profiles?.full_name ?? '-'}</span></div>
         {t.service_warranty_note && <><hr /><b>Garansi servis</b><div className="w">{t.service_warranty_note}</div></>}
         <hr /><div className="c">{footer}</div>
         <div className="c s">Simpan struk ini sebagai bukti pembayaran.</div>

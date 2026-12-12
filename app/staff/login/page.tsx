@@ -12,7 +12,7 @@ export default async function StaffLoginPage({ searchParams }: { searchParams: P
   // Karyawan yang sudah punya sesi aktif langsung ke dashboard; akun tanpa profil aktif (mis. customer) tetap melihat form.
   const ctx = e ? null : await getContext().catch(() => null);
   if (ctx?.profile?.active) redirect('/dashboard');
-  const notice = e === 'noprofile' ? 'Akun ini tidak memiliki akses karyawan atau belum diaktifkan oleh admin.' : e === 'config' ? 'Konfigurasi server belum lengkap. Hubungi admin.' : null;
+  const notice = e === 'role' ? 'Peran akun ini sudah tidak digunakan. Hubungi Super Admin untuk menetapkan peran yang sesuai.' : e === 'noprofile' ? 'Akun ini tidak memiliki akses karyawan atau belum diaktifkan oleh admin.' : e === 'config' ? 'Konfigurasi server belum lengkap. Hubungi admin.' : null;
   return (
     <main className="grid min-h-screen bg-white lg:grid-cols-[1.1fr_1fr]">
       <section className="relative hidden overflow-hidden bg-[#0b1728] text-white lg:flex lg:flex-col lg:justify-between">

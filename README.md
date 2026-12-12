@@ -28,15 +28,16 @@ docs/       DEPLOY.md · TESTING.md
 - **Rahasia:** `SUPABASE_SERVICE_ROLE_KEY` hanya dibaca di server (`lib/supabase/admin.ts`, `server-only`). Tidak ada password default di kode.
 
 ## Role
+Enam peran resmi (peran lama `inventory_staff` dan `hr` sudah dihapus; lihat `database/inventori/PETUNJUK-INVENTORI.md`).
+
 | Role | Cakupan |
 |---|---|
-| Super Admin | pengaturan (QRIS, rekening, pajak), akun, semua fitur |
-| Admin | inventaris, POS (diskon & pajak bebas 0–100%), void/retur, service, laporan |
-| Staf Inventaris | penerimaan, serial, penyesuaian, opname |
-| Kasir (sales) | POS (diskon dibatasi pengaturan, pajak sesuai tarif toko), retur, tiket |
-| CS/Warranty | tiket & garansi |
-| Finance | transaksi & laporan (baca) |
-| HR | tersedia sebagai role; **belum punya modul** (fitur lama tidak memerlukannya) dan tidak dapat membaca data toko |
+| `super_admin` | seluruh sistem, semua cabang, akun & peran, pengaturan; **menyetujui pengadaan** (CEO / pihak berwenang) |
+| `branch_admin` (Admin/PIC Cabang) | mengawasi operasional cabang, mengajukan pengadaan, memverifikasi penerimaan, menyetujui barang keluar/penyesuaian/opname/spare part servis, transfer, laporan |
+| `sales` (Sales Toko) | POS, melaporkan kebutuhan, menerima & memeriksa barang supplier, mencatat rusak/hilang/kebutuhan internal, stok opname (menghitung); **tidak** menyetujui input sendiri |
+| `service_staff` | tiket servis, klaim garansi, estimasi, tagihan, pembayaran, administrasi pelanggan |
+| `technician` | diagnosis, pengerjaan, spare part, pengajuan QC; tidak mengelola tagihan/pembayaran |
+| `finance` | keuangan & laporan (baca pengadaan/penerimaan); **tidak** mengubah stok |
 
 ## Yang sengaja belum ditetapkan (butuh keputusan pemilik)
 Harga beli/jual, tanggal masuk, pemasok, serial pabrikan, aturan masa garansi toko, batas diskon Sales (default 0%), batas stok minimal per produk. Semuanya kosong/“belum diverifikasi” sampai diisi di aplikasi — **tidak diisi dengan angka tebakan**.

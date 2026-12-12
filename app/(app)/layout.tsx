@@ -14,8 +14,10 @@ const NAV: { title: string; items: NavDef[] }[] = [
     { href: '/dashboard', label: 'Dashboard', icon: 'dashboard', perm: 'dashboard.view' },
     { href: '/inventory/monitoring', label: 'Inventaris', icon: 'inventory', perm: 'inventory.view', children: [
       { href: '/inventory/monitoring', label: 'Monitoring Inventaris', perm: 'inventory.view' },
-      { href: '/inventory/transactions', label: 'Transaksi Stok', perm: 'inventory.write' },
-      { href: '/inventory/opname', label: 'Stok Opname', perm: 'inventory.write', match: ['/inventory/opname'] },
+      { href: '/inventory/procurement', label: 'Pengadaan Barang', perm: 'procurement.view', match: ['/inventory/procurement', '/inventory/receipts'] },
+      { href: '/inventory/transactions', label: 'Transaksi Stok', perm: 'stock.request' },
+      { href: '/inventory/opname', label: 'Stok Opname', perm: 'inventory.count', match: ['/inventory/opname'] },
+      { href: '/inventory/approvals', label: 'Persetujuan Stok', perm: 'approvals.view' },
     ] },
     { href: '/inventory/products', label: 'Produk', icon: 'products', perm: 'inventory.view', match: ['=/inventory', '/inventory/units', '/inventory/import', '/inventory/products'] },
     { href: '/pos', label: 'Penjualan (POS)', icon: 'pos', perm: 'pos.sell' },
@@ -57,6 +59,24 @@ async function Notifications({ ids, scope, role }: { ids: string[]; scope: 'real
       if (low.length) items.push({ href: '/inventory/monitoring?tab=menipis', text: `${low.length} produk stok menipis` });
     }
   }
+  if (can(role, 'receipt.input')) {
+    const rows = await run<{ id: string }[]>('notif tiba', () => ctx.sb.from('procurement_orders').select('id').in('branch_id', ids).eq('data_origin', scope).eq('status', 'arrived').limit(50));
+    if (rows.length) items.push({ href: '/inventory/procurement?status=arrived', text: `${rows.length} pesanan tiba — periksa & input penerimaan` });
+  }
+  if (can(role, 'approvals.view')) {
+    const [rc, so, op, pt] = await Promise.all([
+      run<{ id: string }[]>('notif rc', () => ctx.sb.from('goods_receipts').select('id').in('branch_id', ids).eq('status', 'submitted').limit(50)),
+      run<{ id: string }[]>('notif so', () => ctx.sb.from('stock_out_requests').select('id').in('branch_id', ids).eq('status', 'submitted').limit(50)),
+      run<{ id: string }[]>('notif op', () => ctx.sb.from('stock_opnames').select('id').in('branch_id', ids).eq('status', 'submitted').limit(50)),
+      run<{ id: string }[]>('notif pt', () => ctx.sb.from('service_repair_parts').select('id').eq('stock_status', 'pending').limit(50)),
+    ]);
+    const n = rc.length + so.length + op.length + pt.length;
+    if (n) items.push({ href: '/inventory/approvals', text: `${n} item menunggu verifikasi/persetujuan stok` });
+  }
+  if (can(role, 'procurement.approve')) {
+    const rows = await run<{ id: string }[]>('notif proc', () => ctx.sb.from('procurement_orders').select('id').in('branch_id', ids).eq('status', 'submitted').limit(50));
+    if (rows.length) items.push({ href: '/inventory/procurement?status=submitted', text: `${rows.length} pengajuan pengadaan menunggu persetujuan` });
+  }
   } catch {
     // Notifikasi tidak boleh menjatuhkan seluruh aplikasi; tampilkan status gagal (bukan 'kosong').
     items.push({ href: '/dashboard', text: 'Notifikasi gagal dimuat. Muat ulang halaman.' });
@@ -76,7 +96,8 @@ async function Notifications({ ids, scope, role }: { ids: string[]; scope: 'real
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getContext();
   if (!ctx) redirect('/staff/login');
-  if (!ctx.profile || !ctx.profile.active || !ctx.role) redirect('/staff/login?e=noprofile');
+  if (!ctx.profile || !ctx.profile.active) redirect('/staff/login?e=noprofile');
+  if (!ctx.role) redirect('/staff/login?e=role');
   const nav: NavGroup[] = NAV.map((g) => ({
     title: g.title,
     items: g.items.filter((n) => can(ctx.role, n.perm)).map(({ perm: _p, children, ...n }) => ({

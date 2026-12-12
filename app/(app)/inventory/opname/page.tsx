@@ -10,7 +10,7 @@ import { createOpnameAction } from './actions';
 type O = { id: string; number: string; status: string; note: string | null; created_at: string; confirmed_at: string | null; branches: { name: string } | null; profiles: { full_name: string } | null };
 
 export default async function OpnameList() {
-  const ctx = await requirePage('inventory.write');
+  const ctx = await requirePage('inventory.count');
   const list = await run<O[]>('opname', () => ctx.sb.from('stock_opnames').select('id,number,status,note,created_at,confirmed_at,branches(name),profiles:created_by(full_name)').in('branch_id', ctx.branchIds).order('created_at', { ascending: false }).limit(100));
   return (
     <>

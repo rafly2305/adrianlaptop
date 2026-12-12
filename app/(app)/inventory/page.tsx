@@ -18,7 +18,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
   const q = safeLike(one(sp.q) ?? ''), status = one(sp.status) ?? '', cond = one(sp.cond) ?? '', cat = one(sp.cat) ?? '', page = pageNum(sp.page);
   const from = (page - 1) * PS, to = from + PS - 1;
   const sb = ctx.sb, ids = ctx.branchIds, scope = ctx.scope;
-  const write = can(ctx.role, 'inventory.write');
+  const write = can(ctx.role, 'inventory.manage');
   const cats = await run<{ id: string; name: string }[]>('kategori', () => sb.from('categories').select('id,name').order('name'));
   const params = { view, q, status, cond, cat };
 

@@ -19,7 +19,7 @@ function needBranch(ctx: Awaited<ReturnType<typeof requireAction>>, id: string) 
 
 export async function receiveUnitAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ product_id: uuid, branch_id: uuid, serial: z.string().max(80).optional(), condition: COND, received_at: z.string().optional(), cost: num.optional(), notes: z.string().max(500).optional() }), fd);
     needBranch(ctx, v.branch_id);
     await mutate('receive_unit', () => ctx.sb.rpc('receive_unit', { p_product: v.product_id, p_branch: v.branch_id, p_serial: v.serial ?? null, p_condition: v.condition, p_received: v.received_at ?? null, p_cost: v.cost ?? null, p_notes: v.notes ?? null }));
@@ -30,7 +30,7 @@ export async function receiveUnitAction(_p: ActionState, fd: FormData): Promise<
 
 export async function receiveBulkAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ product_id: uuid, branch_id: uuid, serials: z.string().min(1, 'Isi minimal satu nomor seri'), condition: COND }), fd);
     needBranch(ctx, v.branch_id);
     const list = v.serials.split(/\r?\n/).map((s) => s.trim().toUpperCase()).filter(Boolean);
@@ -52,7 +52,7 @@ export async function receiveBulkAction(_p: ActionState, fd: FormData): Promise<
 
 export async function receiveQtyAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ product_id: uuid, branch_id: uuid, qty: z.coerce.number().int().min(1, 'Jumlah minimal 1'), reason: z.string().max(200).optional() }), fd);
     needBranch(ctx, v.branch_id);
     await mutate('receive_quantity', () => ctx.sb.rpc('receive_quantity', { p_product: v.product_id, p_branch: v.branch_id, p_qty: v.qty, p_reason: v.reason ?? null }));
@@ -63,7 +63,7 @@ export async function receiveQtyAction(_p: ActionState, fd: FormData): Promise<A
 
 export async function adjustQtyAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ product_id: uuid, branch_id: uuid, delta: z.coerce.number().int().refine((n) => n !== 0, 'Selisih tidak boleh 0'), reason: z.string().min(3, 'Alasan wajib diisi').max(200) }), fd);
     needBranch(ctx, v.branch_id);
     await mutate('adjust_stock', () => ctx.sb.rpc('adjust_stock', { p_product: v.product_id, p_branch: v.branch_id, p_delta: v.delta, p_reason: v.reason }));
@@ -74,7 +74,7 @@ export async function adjustQtyAction(_p: ActionState, fd: FormData): Promise<Ac
 
 export async function setUnitStatusAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ unit_id: uuid, status: z.enum(['available', 'reserved', 'damaged', 'returned', 'in_warranty', 'archived']), reason: z.string().min(3, 'Alasan wajib diisi').max(200) }), fd);
     await mutate('set_unit_status', () => ctx.sb.rpc('set_unit_status', { p_unit: v.unit_id, p_status: v.status, p_reason: v.reason }));
     revalidatePath('/inventory', 'layout');
@@ -84,7 +84,7 @@ export async function setUnitStatusAction(_p: ActionState, fd: FormData): Promis
 
 export async function updateUnitAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ unit_id: uuid, condition: COND, cost: num.optional(), mfr_until: z.string().optional(), notes: z.string().max(500).optional(), inspection_notes: z.string().max(1000).optional() }), fd);
     await mutate('update_unit_details', () => ctx.sb.rpc('update_unit_details', { p_unit: v.unit_id, p_condition: v.condition, p_cost: v.cost ?? null, p_store_warranty_months: null, p_mfr_until: v.mfr_until ?? null, p_notes: v.notes ?? null, p_inspection_notes: v.inspection_notes ?? null }));
     revalidatePath(`/inventory/units/${v.unit_id}`);
@@ -94,7 +94,7 @@ export async function updateUnitAction(_p: ActionState, fd: FormData): Promise<A
 
 export async function setSerialAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ unit_id: uuid, serial: z.string().max(80).optional(), verified: z.string().optional() }), fd);
     await mutate('set_unit_serial', () => ctx.sb.rpc('set_unit_serial', { p_unit: v.unit_id, p_serial: v.serial ?? null, p_verified: v.verified === 'on' }));
     revalidatePath(`/inventory/units/${v.unit_id}`);
@@ -104,7 +104,7 @@ export async function setSerialAction(_p: ActionState, fd: FormData): Promise<Ac
 
 export async function addInspectionAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ unit_id: uuid, notes: z.string().max(1000).optional() }), fd);
     const items = ['layar', 'keyboard', 'touchpad', 'baterai', 'charger', 'port', 'wifi', 'kamera', 'speaker', 'storage'];
     const checklist = Object.fromEntries(items.map((k) => [k, fd.get(`chk_${k}`) === 'on']));
@@ -126,7 +126,7 @@ const productSchema = z.object({
 });
 export async function saveProductAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(productSchema, fd);
     const row = { sku: v.sku.toUpperCase(), name: v.name, brand: v.brand ?? null, model: v.model ?? null, category_id: v.category_id, tracking: v.tracking,
       processor: v.processor ?? null, ram_gb: v.ram_gb ?? null, storage: v.storage ?? null, touchscreen: v.touchscreen === 'ya' ? true : v.touchscreen === 'tidak' ? false : null,
@@ -147,7 +147,7 @@ export async function saveProductAction(_p: ActionState, fd: FormData): Promise<
 
 export async function archiveProductAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ id: uuid, archive: z.enum(['1', '0']) }), fd);
     if (v.archive === '1') {
       const { count } = await ctx.sb.from('inventory_units').select('id', { count: 'exact', head: true }).eq('product_id', v.id).in('status', ['available', 'reserved', 'in_transit']).eq('archived', false);
@@ -162,7 +162,7 @@ export async function archiveProductAction(_p: ActionState, fd: FormData): Promi
 
 export async function createTransferAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ from: uuid, to: uuid, note: z.string().max(300).optional() }), fd);
     needBranch(ctx, v.from);
     const items: { product_id: string; unit_id?: string; qty?: number }[] = [];
@@ -176,7 +176,7 @@ export async function createTransferAction(_p: ActionState, fd: FormData): Promi
 }
 export async function receiveTransferAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ id: uuid }), fd);
     await mutate('receive_transfer', () => ctx.sb.rpc('receive_transfer', { p_id: v.id }));
     revalidatePath('/inventory', 'layout');
@@ -185,7 +185,7 @@ export async function receiveTransferAction(_p: ActionState, fd: FormData): Prom
 }
 export async function cancelTransferAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const v = parse(z.object({ id: uuid, reason: z.string().min(3, 'Alasan wajib diisi') }), fd);
     await mutate('cancel_transfer', () => ctx.sb.rpc('cancel_transfer', { p_id: v.id, p_reason: v.reason }));
     revalidatePath('/inventory', 'layout');
@@ -197,7 +197,7 @@ export async function cancelTransferAction(_p: ActionState, fd: FormData): Promi
  *  mode=serials: internal_asset_code,serial_number (mengisi nomor seri unit yang sudah ada) */
 export async function importCsvAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return safe(async () => {
-    const ctx = await requireAction('inventory.write');
+    const ctx = await requireAction('inventory.manage');
     const mode = fd.get('mode') === 'serials' ? 'serials' : 'units';
     const dry = fd.get('dry') === 'on';
     const file = fd.get('file');

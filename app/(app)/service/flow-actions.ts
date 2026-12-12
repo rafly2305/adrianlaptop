@@ -249,8 +249,9 @@ export async function logRepairAction(_p: ActionState, fd: FormData): Promise<Ac
   return safe(async () => {
     const ctx = await requireAction('service.diagnose');
     const v = parse(z.object({ id: uuid, action: z.string().trim().min(3, 'Tindakan perbaikan wajib diisi.').max(1000), started_at: z.string().optional(), finished_at: z.string().optional(), result: z.string().max(1000).optional(), obstacles: z.string().max(1000).optional() }), fd);
-    const parts = jsonField(fd, 'parts', z.array(z.object({ part_name: z.string().trim().max(200), qty: z.string().max(10).optional(), note: z.string().max(300).optional() })).max(30))
-      .filter((p) => p.part_name).map((p) => ({ part_name: p.part_name, qty: Number(p.qty || 1), note: p.note || null }));
+    const parts = jsonField(fd, 'parts', z.array(z.object({ product_id: z.union([z.literal(''), z.string().uuid()]).optional(), part_name: z.string().trim().max(200), qty: z.string().max(10).optional(), note: z.string().max(300).optional() })).max(30))
+      .filter((p) => p.part_name).map((p) => ({ product_id: p.product_id || null, part_name: p.part_name, qty: Number(p.qty || 1), note: p.note || null }));
+    if (parts.some((p) => p.product_id && !Number.isInteger(p.qty))) throw new AppError('validation', 'Jumlah spare part dari stok harus bilangan bulat.');
     if (parts.some((p) => !(p.qty > 0))) throw new AppError('validation', 'Jumlah spare part harus lebih dari 0.');
     const iso = (s?: string) => (s ? new Date(s).toISOString() : null);
     await assertTicketVisible(ctx, v.id);
@@ -317,7 +318,7 @@ export async function setServiceWarrantyAction(_p: ActionState, fd: FormData): P
 }
 
 /** Mencatat cetak (nota servis / struk) agar cetak ulang terlacak. Dipanggil dari tombol cetak sebelum jendela cetak dibuka. */
-export async function logPrintAction(ticket: string, doc: 'nota_servis' | 'struk_pembayaran', payment: string | null, width: 58 | 80): Promise<number> {
+export async function logPrintAction(ticket: string, doc: 'nota_servis' | 'struk_pembayaran' | 'invoice_servis', payment: string | null, width: 58 | 80): Promise<number> {
   const ctx = await requireAction('service.handover');
   if (!/^[0-9a-f-]{36}$/i.test(ticket) || (payment && !/^[0-9a-f-]{36}$/i.test(payment))) throw new AppError('validation', 'Data cetak tidak valid.');
   const n = await mutate<number>('svc_log_print', () => ctx.sb.rpc('svc_log_print', { p_ticket: ticket, p_doc: doc, p_payment: payment, p_width: width }));

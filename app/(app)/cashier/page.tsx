@@ -34,16 +34,16 @@ export default async function CashierPage() {
         <td>{rupiah(inv ? inv.total : sum(t.id))}</td>
         <td className="text-right">
           {mode === 'bill' && manage && <ActionForm action={createInvoiceAction}><input type="hidden" name="ticket" value={t.id} /><SubmitButton>Buat invoice</SubmitButton></ActionForm>}
-          {inv && <Link className="btn-ghost" href={`/cashier/${inv.id}`}>{mode === 'pay' ? 'Bayar' : 'Lihat'}</Link>}
+          {inv && <Link className="btn-ghost" href={`/cashier/${inv.id}`}>{mode === 'pay' ? (inv.status === 'belum_dibayar' ? 'Periksa & terbitkan' : 'Bayar') : 'Lihat'}</Link>}
           {mode === 'pick' && !inv && <Link className="btn-ghost" href={`/service/${t.id}?tab=tagihan`}>Serah terima</Link>}
         </td></tr>); })}
     </tbody></table></TableWrap>);
   return (
     <>
-      <PageHeader title="Tagihan & pembayaran servis" sub="Invoice dan pembayaran diproses Customer Service dari biaya yang sudah disetujui pelanggan, setelah QC berhasil." />
+      <PageHeader title="Tagihan & pembayaran servis" sub="Customer Service atau Kasir membuat invoice dari biaya yang disetujui pelanggan setelah QC lulus, memeriksa/mengoreksi rincian, menerbitkannya, lalu menerima pembayaran." />
       <div className="mb-4 grid gap-3 sm:grid-cols-3"><Stat label="Siap ditagihkan" value={ready.length} tone={ready.length ? 'warn' : undefined} /><Stat label="Belum lunas" value={unpaid.length} tone={unpaid.length ? 'warn' : undefined} /><Stat label="Menunggu diambil" value={paid.length + noCharge.length} /></div>
       <h2 className="mb-2 text-sm font-semibold">Siap ditagihkan</h2><Table rows={ready} mode="bill" />
-      <h2 className="mb-2 mt-6 text-sm font-semibold">Invoice belum lunas</h2><Table rows={unpaid} mode="pay" />
+      <h2 className="mb-2 mt-6 text-sm font-semibold">Invoice draf / belum lunas</h2><Table rows={unpaid} mode="pay" />
       <h2 className="mb-2 mt-6 text-sm font-semibold">Lunas / tanpa tagihan, menunggu serah terima</h2><Table rows={[...paid, ...noCharge]} mode="pick" />
     </>
   );

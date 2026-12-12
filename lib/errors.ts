@@ -106,18 +106,53 @@ const RPC_MESSAGES: Record<string, string> = {
   insufficient_tendered: 'Uang yang diterima kurang dari nominal pembayaran.',
   payment_not_confirmed: 'Centang konfirmasi bahwa dana non-tunai sudah benar-benar diterima.',
   validation_required: 'Estimasi dari CS belum divalidasi teknisi.',
+  invoice_issued: 'Invoice sudah diterbitkan dan rinciannya tidak dapat diubah lagi.',
+  invoice_not_issued: 'Invoice masih draf. Terbitkan invoice terlebih dahulu sebelum menerima pembayaran.',
+  duplicate_payment: 'Pembayaran yang sama baru saja dicatat. Periksa Riwayat pembayaran sebelum mencatat lagi.',
+  invalid_tax_config: 'Pengaturan PPN tidak valid (tarif/DPP). Minta Super Admin memeriksanya di Pengaturan.',
+  // --- Pengadaan, penerimaan, barang keluar, opname, spare part (INV-1..3) ---
+  self_approval_forbidden: 'Anda tidak dapat menyetujui data yang Anda input sendiri. Minta pengguna berwenang lain memverifikasi.',
+  role_deprecated: 'Peran ini sudah dihapus dari sistem. Pilih salah satu dari enam peran yang tersedia.',
+  order_not_found: 'Pengadaan tidak ditemukan.',
+  invalid_status: 'Tindakan ini tidak dapat dilakukan pada status saat ini. Muat ulang halaman.',
+  supplier_not_found: 'Supplier tidak ditemukan atau tidak aktif.',
+  supplier_duplicate: 'Nama supplier sudah terdaftar.',
+  invalid_supplier: 'Nama supplier wajib diisi (minimal 2 karakter).',
+  doc_ref_required: 'Nomor dokumen pesanan (PO) wajib diisi.',
+  cost_required: 'Harga modal wajib diisi untuk semua barang yang dipesan.',
+  info_required: 'Isi informasi pengiriman dari supplier (minimal 3 karakter).',
+  receipt_not_found: 'Penerimaan barang tidak ditemukan.',
+  receipt_in_progress: 'Masih ada penerimaan barang yang belum selesai diverifikasi untuk pesanan ini.',
+  empty_receipt: 'Isi minimal satu baris hasil pemeriksaan barang.',
+  serial_required: 'Nomor seri wajib diisi untuk setiap laptop yang diterima.',
+  inspection_failed: 'Barang yang gagal pemeriksaan (spesifikasi/kelengkapan/kondisi) harus dicatat sebagai ketidaksesuaian, bukan diterima.',
+  discrepancy_required: 'Pilih jenis ketidaksesuaian untuk barang yang ditolak.',
+  over_receive: 'Jumlah diterima + ditolak melebihi sisa pesanan.',
+  request_not_found: 'Pengajuan tidak ditemukan.',
+  request_pending: 'Unit ini sudah memiliki pengajuan barang keluar yang menunggu keputusan.',
+  investigation_required: 'Hasil pemeriksaan kehilangan wajib diisi (minimal 10 karakter).',
+  opname_not_submitted: 'Stok opname belum dikirim untuk diverifikasi.',
+  part_not_found: 'Data spare part tidak ditemukan.',
+  part_requires_quantity_product: 'Produk spare part harus berjenis kuantitas (bukan unit berseri).',
   price_not_set: 'Harga jual produk belum diisi di data Produk. Isi harga terlebih dahulu.',
 };
 
-/** Pesan aman untuk pengguna. Detail teknis TIDAK ditampilkan (hanya di log server). */
+/** Kode Postgres/PostgREST yang berarti struktur database tidak sesuai dengan kode aplikasi (migration belum/keliru diterapkan). */
+const SCHEMA_DRIFT = new Set(['PGRST202', 'PGRST203', 'PGRST204', 'PGRST205', '42883', '42703', '42P01', '42804']);
+
+/** Pesan aman untuk pengguna. Detail teknis TIDAK ditampilkan (hanya di log server); hanya kode singkat non-sensitif untuk pelacakan. */
 export function friendly(e: unknown): string {
   if (e instanceof AppError) return e.message;
-  const msg = (e as { message?: string })?.message ?? '';
+  const x = e as { message?: string; code?: string };
+  const msg = x?.message ?? '';
   for (const key of Object.keys(RPC_MESSAGES)) if (msg.includes(key)) return RPC_MESSAGES[key];
-  if ((e as { code?: string })?.code === '23505') return 'Data duplikat: nilai unik sudah dipakai.';
-  if ((e as { code?: string })?.code === '23514') return 'Data melanggar aturan validasi database.';
-  if ((e as { code?: string })?.code === '42501') return 'Tindakan ditolak oleh aturan akses data.';
-  return 'Terjadi kesalahan pada server. Coba lagi; jika berulang, hubungi admin.';
+  if (x?.code === '23505') return 'Data duplikat: nilai unik sudah dipakai.';
+  if (x?.code === '23514') return 'Data melanggar aturan validasi database.';
+  if (x?.code === '23503') return 'Data terkait tidak ditemukan (relasi tidak valid). Muat ulang halaman lalu coba lagi.';
+  if (x?.code === '23502') return 'Ada data wajib yang kosong. Periksa isian lalu coba lagi.';
+  if (x?.code === '42501') return 'Tindakan ditolak oleh aturan akses data.';
+  if (x?.code && SCHEMA_DRIFT.has(x.code)) return `Struktur database belum sesuai dengan versi aplikasi (kode ${x.code}). Minta admin menjalankan migration SERVIS-1 sampai SERVIS-5 di Supabase (lihat database/servis/PETUNJUK-SERVIS.md).`;
+  return `Terjadi kesalahan pada server. Coba lagi; jika berulang, hubungi admin${x?.code ? ` (kode ${String(x.code).slice(0, 12)})` : ''}.`;
 }
 
 export function isRedirect(e: unknown): boolean {
